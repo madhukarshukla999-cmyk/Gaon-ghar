@@ -1,7 +1,8 @@
 node_modules/
 dist/
-# Settings with your admin password
 .env
-# Customer orders (names, phones, addresses) stay on the server, not in git
+# Private data: customer orders, accounts (password hashes) and login sessions stay on the server
 data/orders.json
-data/orders.json.tmp
+data/users.json
+data/sessions.json
+data/*.tmp

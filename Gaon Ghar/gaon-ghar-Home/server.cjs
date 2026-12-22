@@ -1,18 +1,14 @@
 // Gaon Ghar — rural room rental platform
-// Pure Node.js server (no npm install required). Run: node server.js
+// Pure Node.js server (no npm install required). Run: node server.cjs
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
+const auth = require('./auth.cjs');
 
 const ROOT = __dirname;
-
-// Optional settings file (ADMIN_KEY, PORT). Needs Node 20.12+; otherwise set real env vars.
-const ENV_FILE = path.join(ROOT, '.env');
-if (typeof process.loadEnvFile === 'function' && fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
-
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(ROOT, 'dist'); // built React app (npm run build)
 const DATA_FILE = path.join(ROOT, 'data', 'listings.json');
@@ -150,11 +146,20 @@ function sanitizeListingInput(body) {
   return clean;
 }
 
-const ORDER_STATUSES = ['new', 'confirmed', 'done', 'cancelled'];
+
+// Never send the owner's account id to the browser.
+function publicListing(l) {
+  const { ownerId, ...rest } = l;
+  return rest;
+}
+
+// ---------- orders ----------
+// new → accepted (first provider to accept gets it) → done. Can be cancelled on the way.
+const ORDER_SERVICES = ['tiffin', 'laundry'];
 
 function sanitizeOrderInput(body) {
   const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
-  const service = ['tiffin', 'laundry'].includes(body.service) ? body.service : null;
+  const service = ORDER_SERVICES.includes(body.service) ? body.service : null;
   const name = str(body.name, 80);
   const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
   const address = str(body.address, 300);
@@ -169,48 +174,130 @@ function sanitizeOrderInput(body) {
   return { service, name, phone, address, total, lines };
 }
 
-// Viewing/updating orders needs the ADMIN_KEY set on the server.
-function checkAdmin(req) {
-  const key = process.env.ADMIN_KEY;
-  if (!key) return { status: 503, error: 'ADMIN_KEY is not set on the server. See README.' };
-  const given = Buffer.from(String(req.headers['x-admin-key'] || ''));
-  const expected = Buffer.from(key);
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
-    return { status: 401, error: 'Wrong admin password' };
-  }
-  return null;
+const isOpen = (o) => o.status === 'new' && !o.providerId;
+
+// What a customer sees about their own order.
+function orderForCustomer(o) {
+  const { customerId, providerId, ...rest } = o;
+  return rest;
 }
 
-// Basic spam guard: at most 20 bookings per IP address per 10 minutes.
-const orderHits = new Map();
-function tooManyOrders(ip) {
-  const now = Date.now();
-  const recent = (orderHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  recent.push(now);
-  orderHits.set(ip, recent);
-  return recent.length > 20;
+// What a provider sees. Open orders hide the customer's phone until someone accepts.
+function orderForProvider(o) {
+  const { customerId, providerId, ...rest } = o;
+  if (isOpen(o)) delete rest.phone;
+  return rest;
 }
+
+// ---------- access helpers ----------
+const ERR_LOGIN = { status: 401, error: 'Please log in first' };
+
+function requireRole(req, role, service) {
+  const user = auth.currentUser(req);
+  if (!user) return { denied: ERR_LOGIN };
+  if (user.role !== role) {
+    return { denied: { status: 403, error: role === 'customer' ? 'Please log in with a customer account' : 'Please log in with a service provider account' } };
+  }
+  if (service && !user.services.includes(service)) {
+    return { denied: { status: 403, error: `Your provider account doesn't offer ${service}` } };
+  }
+  return { user };
+}
+
+// Blocks other websites from sending logged-in requests (on top of SameSite cookies).
+function crossSite(req) {
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== req.headers.host;
+  } catch (e) {
+    return true;
+  }
+}
+
+const loginLimiter = auth.makeLimiter(10, 15 * 60 * 1000); // 10 wrong passwords per 15 min per IP
+const signupLimiter = auth.makeLimiter(10, 60 * 60 * 1000); // 10 signups per hour per IP
+const orderLimiter = auth.makeLimiter(20, 10 * 60 * 1000); // 20 bookings per 10 min per IP
 
 // ---------- request handler ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname;
+  const ip = req.socket.remoteAddress;
+  const deny = (d) => sendJSON(res, d.status, { error: d.error });
 
-  // CORS (harmless for same-origin local use, useful if frontend is opened separately)
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Owner-Id');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    return res.end();
+  if (pathname.startsWith('/api/') && req.method !== 'GET' && crossSite(req)) {
+    return sendJSON(res, 403, { error: 'Cross-site request blocked' });
   }
 
-  // ---- API routes ----
+  // ---- accounts ----
+  if (pathname === '/api/auth/signup' && req.method === 'POST') {
+    if (signupLimiter(ip)) return sendJSON(res, 429, { error: 'Too many signups. Please try again later.' });
+    try {
+      const input = auth.validateSignup(await readBody(req, 10 * 1024));
+      if (input.error) return sendJSON(res, 400, { error: input.error });
+      const { user, error } = await auth.createUser(input);
+      if (error) return sendJSON(res, 409, { error });
+      claimDeviceListings(user, url.searchParams.get('device'));
+      res.setHeader('Set-Cookie', auth.sessionCookie(req, auth.createSession(user.id)));
+      return sendJSON(res, 201, { user: auth.publicUser(user) });
+    } catch (e) {
+      return sendJSON(res, 400, { error: 'Invalid request body' });
+    }
+  }
+
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    // Only wrong passwords count, so people sharing one Wi-Fi don't block each other.
+    if (loginLimiter.blocked(ip)) return sendJSON(res, 429, { error: 'Too many wrong passwords. Please wait 15 minutes.' });
+    try {
+      const body = await readBody(req, 10 * 1024);
+      const user = await auth.checkLogin(body);
+      if (!user) {
+        loginLimiter(ip);
+        return sendJSON(res, 401, { error: 'Wrong mobile number or password' });
+      }
+      claimDeviceListings(user, url.searchParams.get('device'));
+      res.setHeader('Set-Cookie', auth.sessionCookie(req, auth.createSession(user.id)));
+      return sendJSON(res, 200, { user: auth.publicUser(user) });
+    } catch (e) {
+      return sendJSON(res, 400, { error: 'Invalid request body' });
+    }
+  }
+
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    auth.deleteSession(auth.getCookie(req, auth.COOKIE));
+    res.setHeader('Set-Cookie', auth.sessionCookie(req, null));
+    return sendJSON(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/auth/me' && req.method === 'GET') {
+    return sendJSON(res, 200, { user: auth.publicUser(auth.currentUser(req)) });
+  }
+
+  // Providers can change which services they offer.
+  if (pathname === '/api/auth/me' && req.method === 'PATCH') {
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
+    try {
+      const body = await readBody(req, 1024);
+      const services = Array.isArray(body.services) ? [...new Set(body.services.filter((s) => auth.SERVICES.includes(s)))] : [];
+      if (services.length === 0) return sendJSON(res, 400, { error: 'Choose at least one service you offer' });
+      return sendJSON(res, 200, { user: auth.publicUser(auth.updateUser(user.id, { services })) });
+    } catch (e) {
+      return sendJSON(res, 400, { error: 'Invalid request body' });
+    }
+  }
+
+  // ---- listings ----
   if (pathname === '/api/listings' && req.method === 'GET') {
     let listings = readListings();
-    const { village, district, listingType, roomType, maxPrice, ownerId } = Object.fromEntries(url.searchParams);
+    const { village, district, listingType, roomType, maxPrice, mine } = Object.fromEntries(url.searchParams);
 
-    if (ownerId) listings = listings.filter((l) => l.ownerId === ownerId);
+    if (mine) {
+      const { user, denied } = requireRole(req, 'provider');
+      if (denied) return deny(denied);
+      listings = listings.filter((l) => l.ownerId === user.id);
+    }
     if (village) listings = listings.filter((l) => l.village.toLowerCase().includes(village.toLowerCase()));
     if (district) listings = listings.filter((l) => l.district.toLowerCase().includes(district.toLowerCase()));
     if (listingType) listings = listings.filter((l) => l.listingType === listingType);
@@ -218,15 +305,14 @@ const server = http.createServer(async (req, res) => {
     if (maxPrice) listings = listings.filter((l) => l.price <= Number(maxPrice));
 
     listings.sort((a, b) => b.createdAt - a.createdAt);
-    return sendJSON(res, 200, listings);
+    return sendJSON(res, 200, listings.map(publicListing));
   }
 
   if (pathname === '/api/listings' && req.method === 'POST') {
+    const { user, denied } = requireRole(req, 'provider', 'rooms');
+    if (denied) return deny(denied);
     try {
       const body = await readBody(req);
-      const ownerId = req.headers['x-owner-id'];
-      if (!ownerId) return sendJSON(res, 400, { error: 'Missing owner id' });
-
       const clean = sanitizeListingInput(body);
       if (!clean.title || !clean.village || !clean.contactPhone) {
         return sendJSON(res, 400, { error: 'Title, village, and contact phone are required' });
@@ -234,7 +320,7 @@ const server = http.createServer(async (req, res) => {
 
       const listing = {
         id: crypto.randomUUID(),
-        ownerId,
+        ownerId: user.id,
         createdAt: Date.now(),
         ...clean,
       };
@@ -242,7 +328,7 @@ const server = http.createServer(async (req, res) => {
       const listings = readListings();
       listings.push(listing);
       writeListings(listings);
-      return sendJSON(res, 201, listing);
+      return sendJSON(res, 201, publicListing(listing));
     } catch (e) {
       const status = e.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
       return sendJSON(res, status, { error: e.message === 'PAYLOAD_TOO_LARGE' ? 'Images too large — try fewer or smaller photos' : 'Invalid request body' });
@@ -254,42 +340,46 @@ const server = http.createServer(async (req, res) => {
     const listings = readListings();
     const listing = listings.find((l) => l.id === singleMatch[1]);
     if (!listing) return sendJSON(res, 404, { error: 'Listing not found' });
-    return sendJSON(res, 200, listing);
+    return sendJSON(res, 200, publicListing(listing));
   }
 
   if (singleMatch && req.method === 'PUT') {
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
     try {
-      const ownerId = req.headers['x-owner-id'];
       const listings = readListings();
       const idx = listings.findIndex((l) => l.id === singleMatch[1]);
       if (idx === -1) return sendJSON(res, 404, { error: 'Listing not found' });
-      if (listings[idx].ownerId !== ownerId) return sendJSON(res, 403, { error: 'You can only edit your own listing' });
+      if (listings[idx].ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only edit your own listing' });
 
       const body = await readBody(req);
       const clean = sanitizeListingInput({ ...listings[idx], ...body });
       listings[idx] = { ...listings[idx], ...clean };
       writeListings(listings);
-      return sendJSON(res, 200, listings[idx]);
+      return sendJSON(res, 200, publicListing(listings[idx]));
     } catch (e) {
       return sendJSON(res, 400, { error: 'Invalid request body' });
     }
   }
 
   if (singleMatch && req.method === 'DELETE') {
-    const ownerId = req.headers['x-owner-id'];
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
     const listings = readListings();
     const idx = listings.findIndex((l) => l.id === singleMatch[1]);
     if (idx === -1) return sendJSON(res, 404, { error: 'Listing not found' });
-    if (listings[idx].ownerId !== ownerId) return sendJSON(res, 403, { error: 'You can only delete your own listing' });
+    if (listings[idx].ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only delete your own listing' });
 
     listings.splice(idx, 1);
     writeListings(listings);
     return sendJSON(res, 200, { ok: true });
   }
 
-  // ---- orders (Tiffin + Laundry bookings) ----
+  // ---- orders: customers ----
   if (pathname === '/api/orders' && req.method === 'POST') {
-    if (tooManyOrders(req.socket.remoteAddress)) {
+    const { user, denied } = requireRole(req, 'customer');
+    if (denied) return deny(denied);
+    if (orderLimiter(ip)) {
       return sendJSON(res, 429, { error: 'Too many bookings from this device. Please try again in a few minutes.' });
     }
     try {
@@ -301,38 +391,89 @@ const server = http.createServer(async (req, res) => {
         id: `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
         createdAt: new Date().toISOString(),
         status: 'new',
+        customerId: user.id,
         ...clean,
       };
       const orders = readOrders();
       orders.push(order);
       writeOrders(orders);
+      auth.updateUser(user.id, { address: clean.address }); // pre-fill next time
       return sendJSON(res, 201, { id: order.id, createdAt: order.createdAt });
     } catch (e) {
       return sendJSON(res, 400, { error: 'Invalid request body' });
     }
   }
 
-  if (pathname === '/api/orders' && req.method === 'GET') {
-    const denied = checkAdmin(req);
-    if (denied) return sendJSON(res, denied.status, { error: denied.error });
-    const orders = readOrders().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return sendJSON(res, 200, orders);
+  if (pathname === '/api/orders/mine' && req.method === 'GET') {
+    const { user, denied } = requireRole(req, 'customer');
+    if (denied) return deny(denied);
+    const mine = readOrders()
+      .filter((o) => o.customerId === user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return sendJSON(res, 200, mine.map(orderForCustomer));
   }
 
-  const orderMatch = pathname.match(/^\/api\/orders\/([A-Z0-9-]+)$/);
-  if (orderMatch && req.method === 'PATCH') {
-    const denied = checkAdmin(req);
-    if (denied) return sendJSON(res, denied.status, { error: denied.error });
+  const cancelMatch = pathname.match(/^\/api\/orders\/([A-Z0-9-]+)\/cancel$/);
+  if (cancelMatch && req.method === 'POST') {
+    const { user, denied } = requireRole(req, 'customer');
+    if (denied) return deny(denied);
+    const orders = readOrders();
+    const order = orders.find((o) => o.id === cancelMatch[1] && o.customerId === user.id);
+    if (!order) return sendJSON(res, 404, { error: 'Order not found' });
+    if (!isOpen(order)) return sendJSON(res, 409, { error: 'A provider has already accepted this order. Please call them to cancel.' });
+    order.status = 'cancelled';
+    order.updatedAt = new Date().toISOString();
+    writeOrders(orders);
+    return sendJSON(res, 200, orderForCustomer(order));
+  }
+
+  // ---- orders: service providers ----
+  // Open orders for the provider's services, plus orders this provider has accepted.
+  if (pathname === '/api/provider/orders' && req.method === 'GET') {
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
+    const list = readOrders()
+      .filter((o) => (isOpen(o) && user.services.includes(o.service)) || o.providerId === user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return sendJSON(res, 200, list.map(orderForProvider));
+  }
+
+  const acceptMatch = pathname.match(/^\/api\/provider\/orders\/([A-Z0-9-]+)\/accept$/);
+  if (acceptMatch && req.method === 'POST') {
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
+    // The read-check-write below runs without awaiting, so two providers can't both win.
+    const orders = readOrders();
+    const order = orders.find((o) => o.id === acceptMatch[1]);
+    if (!order || !user.services.includes(order.service)) return sendJSON(res, 404, { error: 'Order not found' });
+    if (!isOpen(order)) {
+      return sendJSON(res, 409, { error: order.status === 'cancelled' ? 'The customer cancelled this order.' : 'Another provider accepted this order first.' });
+    }
+    Object.assign(order, {
+      status: 'accepted',
+      providerId: user.id,
+      providerName: user.name,
+      providerPhone: user.phone,
+      acceptedAt: new Date().toISOString(),
+    });
+    writeOrders(orders);
+    return sendJSON(res, 200, orderForProvider(order));
+  }
+
+  const statusMatch = pathname.match(/^\/api\/provider\/orders\/([A-Z0-9-]+)$/);
+  if (statusMatch && req.method === 'PATCH') {
+    const { user, denied } = requireRole(req, 'provider');
+    if (denied) return deny(denied);
     try {
       const body = await readBody(req, 1024);
-      if (!ORDER_STATUSES.includes(body.status)) return sendJSON(res, 400, { error: 'Invalid status' });
+      if (!['accepted', 'done', 'cancelled'].includes(body.status)) return sendJSON(res, 400, { error: 'Invalid status' });
       const orders = readOrders();
-      const order = orders.find((o) => o.id === orderMatch[1]);
+      const order = orders.find((o) => o.id === statusMatch[1] && o.providerId === user.id);
       if (!order) return sendJSON(res, 404, { error: 'Order not found' });
       order.status = body.status;
       order.updatedAt = new Date().toISOString();
       writeOrders(orders);
-      return sendJSON(res, 200, order);
+      return sendJSON(res, 200, orderForProvider(order));
     } catch (e) {
       return sendJSON(res, 400, { error: 'Invalid request body' });
     }
@@ -346,6 +487,21 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(405);
   res.end('Method not allowed');
 });
+
+// Listings made before accounts existed belong to a random per-browser id. When a provider
+// who offers rooms logs in from that browser, move those listings into their account.
+function claimDeviceListings(user, deviceId) {
+  if (user.role !== 'provider' || !user.services.includes('rooms')) return;
+  if (!deviceId || !/^[a-f0-9-]{20,40}$/i.test(deviceId)) return;
+  const userIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'users.json'), 'utf8')).map((u) => u.id));
+  if (userIds.has(deviceId)) return; // never take over a real account's listings
+  const listings = readListings();
+  let moved = 0;
+  for (const l of listings) {
+    if (l.ownerId === deviceId) { l.ownerId = user.id; moved++; }
+  }
+  if (moved) writeListings(listings);
+}
 
 server.listen(PORT, () => {
   console.log(`Gaon Ghar running at http://localhost:${PORT}`);

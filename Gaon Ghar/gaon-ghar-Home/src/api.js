@@ -1,27 +1,15 @@
-// API client (ported from main.js)
-
-const OWNER_ID_KEY = 'gg_owner_id';
-
-export function getOwnerId() {
-  let id = localStorage.getItem(OWNER_ID_KEY);
-  if (!id) {
-    id = crypto.randomUUID
-      ? crypto.randomUUID()
-      : String(Date.now()) + Math.random().toString(16).slice(2);
-    localStorage.setItem(OWNER_ID_KEY, id);
-  }
-  return id;
-}
+// API client for the main app. Login is handled by the session cookie (see session.js).
 
 export async function api(path, options = {}) {
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Owner-Id': getOwnerId(),
-      ...(options.headers || {}),
-    },
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    });
+  } catch (e) {
+    throw new Error('Could not reach the server. Check your internet and try again.');
+  }
   let data = null;
   try { data = await res.json(); } catch (e) { /* no body */ }
   if (!res.ok) {

@@ -2,15 +2,15 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
-import { OwnerProvider } from './OwnerContext.jsx';
+import { AuthProvider } from './AuthContext.jsx';
 import './styles/style.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <OwnerProvider>
+      <AuthProvider>
         <App />
-      </OwnerProvider>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
 );
