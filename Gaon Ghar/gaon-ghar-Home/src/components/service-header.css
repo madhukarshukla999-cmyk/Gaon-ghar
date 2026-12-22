@@ -1,0 +1,48 @@
+/* Main site header for the Tiffin / Home Services / Laundry pages (matches src/styles/style.css). */
+.ggh {
+  background: #22314A;
+  color: #fff;
+  border-bottom: 4px solid #D9A83B;
+  font-family: 'Work Sans', system-ui, sans-serif;
+  line-height: 1.5;
+}
+.ggh-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ggh .ggh-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-decoration: none;
+  color: #fff;
+}
+.ggh .ggh-name { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 1.5rem; color: #fff; }
+.ggh .ggh-hi { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 0.95rem; color: #D9A83B; }
+.ggh-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ggh .ggh-nav a,
+.ggh .ggh-logout {
+  color: #EAE2C8;
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.ggh .ggh-nav a:hover, .ggh .ggh-logout:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.ggh .ggh-nav a.ggh-active { background: #D9A83B; color: #161F30; font-weight: 600; }
+.ggh .ggh-nav a.ggh-cta { box-shadow: inset 0 0 0 1px #D9A83B; }
+.ggh .ggh-logout { box-shadow: inset 0 0 0 1px rgba(234, 226, 200, 0.35); padding: 7px 14px; font-size: 0.9rem; }
+.ggh a:focus-visible, .ggh button:focus-visible { outline: 3px solid #2E6BE0; outline-offset: 2px; }

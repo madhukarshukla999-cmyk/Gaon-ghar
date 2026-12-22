@@ -52,7 +52,7 @@ function Dashboard() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('open');
-  const takesOrders = user.services.some((s) => s === 'tiffin' || s === 'laundry');
+  const takesOrders = user.services.some((s) => s === 'tiffin' || s === 'home' || s === 'laundry');
 
   const load = useCallback(async () => {
     setError('');

@@ -50,13 +50,19 @@ export default function Home() {
 
       <div className="stitch-label">Services for tenants</div>
 
-      {/* Plain <a> links: Tiffin and Laundry are separate pages with their own styles. */}
-      <section className="doors">
+      {/* Plain <a> links: these are separate pages with their own styles. */}
+      <section className="doors doors-3">
         <a href="/tiffin/" className="door">
           <span className="knob" aria-hidden="true" />
           <span className="door-icon" aria-hidden="true">🍱</span>
-          <h2>Tiffin &amp; house cleaning</h2>
-          <p>Home-cooked veg meals every day, a cook at your home, and regular room cleaning. Pay once a month.</p>
+          <h2>Tiffin</h2>
+          <p>Home-cooked veg meals delivered every day, with a weekly menu and one-time specials. Pay once a month.</p>
+        </a>
+        <a href="/home-services/" className="door">
+          <span className="knob" aria-hidden="true" />
+          <span className="door-icon" aria-hidden="true">🧹</span>
+          <h2>Home services</h2>
+          <p>A cook who makes fresh meals in your kitchen, and weekly or deep cleaning for your room.</p>
         </a>
         <a href="/laundry/" className="door">
           <span className="knob" aria-hidden="true" />

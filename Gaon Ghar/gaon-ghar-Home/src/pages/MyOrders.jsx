@@ -38,6 +38,7 @@ function MyOrdersList() {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a className="btn btn-primary" href="/tiffin/">Book Tiffin</a>
+          <a className="btn btn-primary" href="/home-services/">Book Home Services</a>
           <a className="btn btn-primary" href="/laundry/">Book Laundry</a>
           <button className="btn btn-outline" onClick={load}>Refresh</button>
         </div>
@@ -48,7 +49,7 @@ function MyOrdersList() {
       {orders && !error && orders.length === 0 && (
         <div className="empty-state">
           <span className="display" style={{ fontSize: '1.3rem' }}>No bookings yet</span>
-          <p>Book a tiffin plan or a laundry pickup and it will show up here.</p>
+          <p>Book a tiffin plan, a cook or cleaning, or a laundry pickup and it will show up here.</p>
         </div>
       )}
       {orders && orders.length > 0 && (

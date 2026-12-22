@@ -1,7 +1,7 @@
 // Login helpers shared by the main app and the Tiffin / Laundry pages.
 // The session lives in an HttpOnly cookie, so the browser sends it automatically.
 
-export const SERVICE_NAMES = { rooms: 'Rooms', tiffin: 'Tiffin & Cleaning', laundry: 'Laundry' };
+export const SERVICE_NAMES = { rooms: 'Rooms', tiffin: 'Tiffin', home: 'Home Services (cooking & cleaning)', laundry: 'Laundry' };
 
 async function call(path, body) {
   let res;

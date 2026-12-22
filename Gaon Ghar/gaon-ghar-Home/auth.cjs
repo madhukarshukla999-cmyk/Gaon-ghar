@@ -2,7 +2,7 @@
 //
 // Two roles:
 //   customer — one account for every service (book Tiffin, Laundry, ...)
-//   provider — offers one or more services: rooms, tiffin, laundry
+//   provider — offers one or more services: rooms, tiffin, home (cooking + cleaning), laundry
 // The same phone number can have one customer account and one provider account.
 //
 // Passwords are stored as salted scrypt hashes. Sessions are random tokens kept in an
@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const store = require('./db.cjs');
 
 const ROLES = ['customer', 'provider'];
-const SERVICES = ['rooms', 'tiffin', 'laundry'];
+const SERVICES = ['rooms', 'tiffin', 'home', 'laundry']; // home = Home Services (cooking + cleaning)
 const COOKIE = 'gg_session';
 const SESSION_DAYS = 30;
 

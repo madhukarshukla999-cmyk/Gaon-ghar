@@ -643,3 +643,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--indigo); }
 }
 .alert-bar span { flex: 1; min-width: 220px; }
 .alert-bar small { flex-basis: 100%; color: var(--clay-dark); }
+
+.doors.doors-3 { grid-template-columns: repeat(3, 1fr); max-width: none; }
+@media (max-width: 900px) { .doors.doors-3 { grid-template-columns: 1fr; } }
