@@ -6,39 +6,15 @@
 // The same phone number can have one customer account and one provider account.
 //
 // Passwords are stored as salted scrypt hashes. Sessions are random tokens kept in an
-// HttpOnly cookie; only a SHA-256 hash of each token is stored on disk.
+// HttpOnly cookie; only a SHA-256 hash of each token is stored in the database.
 
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-
-const DATA_DIR = path.join(__dirname, 'data');
-const USERS_FILE = path.join(DATA_DIR, 'users.json'); // not committed to git
-const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json'); // not committed to git
+const store = require('./db.cjs');
 
 const ROLES = ['customer', 'provider'];
 const SERVICES = ['rooms', 'tiffin', 'laundry'];
 const COOKIE = 'gg_session';
 const SESSION_DAYS = 30;
-
-// ---------- storage ----------
-function readJSON(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (e) {
-    return fallback;
-  }
-}
-
-function writeJSON(file, data) {
-  // Temp file + rename so a crash mid-write can't corrupt the file.
-  const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, file);
-}
-
-const readUsers = () => readJSON(USERS_FILE, []);
-const writeUsers = (users) => writeJSON(USERS_FILE, users);
 
 // ---------- passwords ----------
 function hashPassword(password) {
@@ -89,10 +65,8 @@ function publicUser(u) {
 }
 
 async function createUser({ role, name, phone, password, services }) {
-  const users = readUsers();
-  if (users.some((u) => u.role === role && u.phone === phone)) {
-    return { error: `A ${role === 'provider' ? 'service provider' : 'customer'} account with this number already exists. Please log in.` };
-  }
+  const taken = { error: `A ${role === 'provider' ? 'service provider' : 'customer'} account with this number already exists. Please log in.` };
+  if (store.findUserByPhone(role, phone)) return taken;
   const user = {
     id: crypto.randomUUID(),
     role,
@@ -103,50 +77,31 @@ async function createUser({ role, name, phone, password, services }) {
     passwordHash: await hashPassword(password),
     createdAt: new Date().toISOString(),
   };
-  // Re-read in case another signup finished while we were hashing.
-  const latest = readUsers();
-  if (latest.some((u) => u.role === role && u.phone === phone)) {
-    return { error: 'An account with this number already exists. Please log in.' };
-  }
-  latest.push(user);
-  writeUsers(latest);
+  // The database's UNIQUE(role, phone) catches two signups racing each other.
+  if (!store.insertUser(user)) return taken;
   return { user };
 }
 
 async function checkLogin({ role, phone, password }) {
-  const user = readUsers().find((u) => u.role === role && u.phone === cleanPhone(phone));
+  const user = store.findUserByPhone(role, cleanPhone(phone));
   // Hash anyway when the user doesn't exist, so response time doesn't reveal which numbers have accounts.
   const ok = await verifyPassword(String(password || ''), user ? user.passwordHash : 'scrypt$00$00');
   return ok && user ? user : null;
 }
 
-function updateUser(id, changes) {
-  const users = readUsers();
-  const user = users.find((u) => u.id === id);
-  if (!user) return null;
-  Object.assign(user, changes);
-  writeUsers(users);
-  return user;
-}
+const updateUser = (id, changes) => store.updateUser(id, changes);
 
 // ---------- sessions ----------
 const tokenHash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 function createSession(userId) {
   const token = crypto.randomBytes(32).toString('hex');
-  const now = Date.now();
-  const sessions = readJSON(SESSIONS_FILE, {});
-  for (const [k, s] of Object.entries(sessions)) if (s.expiresAt < now) delete sessions[k];
-  sessions[tokenHash(token)] = { userId, expiresAt: now + SESSION_DAYS * 864e5 };
-  writeJSON(SESSIONS_FILE, sessions);
+  store.insertSession(tokenHash(token), userId, Date.now() + SESSION_DAYS * 864e5);
   return token;
 }
 
 function deleteSession(token) {
-  if (!token) return;
-  const sessions = readJSON(SESSIONS_FILE, {});
-  delete sessions[tokenHash(token)];
-  writeJSON(SESSIONS_FILE, sessions);
+  if (token) store.deleteSession(tokenHash(token));
 }
 
 function getCookie(req, name) {
@@ -161,10 +116,7 @@ function getCookie(req, name) {
 // Returns the logged-in user for this request, or null.
 function currentUser(req) {
   const token = getCookie(req, COOKIE);
-  if (!token) return null;
-  const s = readJSON(SESSIONS_FILE, {})[tokenHash(token)];
-  if (!s || s.expiresAt < Date.now()) return null;
-  return readUsers().find((u) => u.id === s.userId) || null;
+  return token ? store.getSessionUser(tokenHash(token)) : null;
 }
 
 function sessionCookie(req, token) {

@@ -44,7 +44,7 @@ export default function Home() {
         <div className="step">
           <span className="step-tag">03 · CONNECT</span>
           <h3>Talk directly</h3>
-          <p>Call or WhatsApp the owner straight from the listing. Gaon Ghar doesn't take a cut or sit in the middle.</p>
+          <p>Call the owner straight from the listing. Gaon Ghar doesn't take a cut or sit in the middle.</p>
         </div>
       </section>
 

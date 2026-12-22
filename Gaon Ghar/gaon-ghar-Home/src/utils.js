@@ -12,9 +12,3 @@ export function locationLine(listing) {
 export function telHref(phone) {
   return 'tel:' + String(phone || '').replace(/[^0-9+]/g, '');
 }
-
-export function waHref(phone, title) {
-  const digits = String(phone || '').replace(/[^0-9]/g, '');
-  const text = encodeURIComponent(`Hi, I'm interested in your listing "${title}" on Gaon Ghar.`);
-  return `https://wa.me/${digits}?text=${text}`;
-}

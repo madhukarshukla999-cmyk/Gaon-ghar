@@ -1,7 +1,10 @@
 node_modules/
 dist/
 .env
-# Private data: customer orders, accounts (password hashes) and login sessions stay on the server
+# Database with accounts, orders and photos: stays on the server, never in git
+data/gaon-ghar.db
+data/gaon-ghar.db-*
+# Old JSON files (before the database). They are imported once on first start.
 data/orders.json
 data/users.json
 data/sessions.json

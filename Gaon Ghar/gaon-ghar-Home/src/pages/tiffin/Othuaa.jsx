@@ -9,7 +9,6 @@ import BookingLogin from "../../components/BookingLogin.jsx";
 const fmt = (n) => "₹" + n.toLocaleString("en-IN");
 
 // ---- Settings: edit these ----
-const OWNER_WHATSAPP = "919999999999"; // country code + number, no + or spaces
 const COUPONS = { OTHUAA5: 0.05, FIRSTMONTH: 0.1 }; // code: fraction off the monthly total
 const SUNDAY_PRICE = 400; // monthly add-on for Sunday meals
 const DEEP_PRICE = 499; // one deep clean
@@ -232,7 +231,6 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
   const ck = COOK.find((x) => x.v === cook);
   const sunIncluded = m && m.v === MEALS[2].v;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const wa = (text) => `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(text)}`;
 
   const rows = [
     m && [m.name, meal],
@@ -368,9 +366,9 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
       </div>
       {done && (
         <div id="done" role="status">
-          <b>Booking {done.id} received.</b> We will call you to confirm timings. You can also send it on WhatsApp.
+          <b>Booking {done.id} received.</b> A provider will accept it and call you to confirm timings.
           <div className="row2">
-            <a className="btn sm" href={wa(done.text)} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+            <a className="btn sm" href="/my-orders">Track in My orders</a>
             <button type="button" className="btn ghost sm" onClick={copy}>{copied ? "Copied" : "Copy summary"}</button>
           </div>
         </div>
@@ -380,7 +378,7 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
           <details>
             <summary>Your recent requests on this device</summary>
             {hist.map((h) => (
-              <p key={h.id}>{h.id} · {new Date(h.at).toLocaleDateString("en-IN")} · {fmt(h.total)} · <a href={wa(h.text)} target="_blank" rel="noreferrer">Send again</a></p>
+              <p key={h.id}>{h.id} · {new Date(h.at).toLocaleDateString("en-IN")} · {fmt(h.total)} · <a href="/my-orders">See status</a></p>
             ))}
           </details>
         )}

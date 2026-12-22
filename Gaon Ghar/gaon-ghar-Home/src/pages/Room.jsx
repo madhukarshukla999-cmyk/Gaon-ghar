@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { formatPrice, locationLine, telHref, waHref } from '../utils.js';
+import { formatPrice, locationLine, telHref } from '../utils.js';
 
 function Gallery({ images }) {
   if (!images || !images.length) {
@@ -82,15 +82,6 @@ export default function Room() {
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <a className="btn btn-primary" href={telHref(l.contactPhone)}>Call {l.contactPhone}</a>
-              <a
-                className="btn btn-outline"
-                style={{ borderColor: '#fff', color: '#fff' }}
-                href={waHref(l.contactPhone, l.title)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp
-              </a>
             </div>
           </div>
         </div>
