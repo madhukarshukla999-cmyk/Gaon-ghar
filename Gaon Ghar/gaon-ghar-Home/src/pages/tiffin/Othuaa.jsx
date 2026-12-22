@@ -382,7 +382,7 @@ export default function Othuaa() {
 
       <div className="wrap">
         <nav>
-          <b>Othuaa</b>
+          <a href="/" style={{ textDecoration: "none" }}><b>Gaon Ghar · Othuaa</b></a>
           <a className="btn" href="#book">Book now</a>
         </nav>
         <header className="hero">

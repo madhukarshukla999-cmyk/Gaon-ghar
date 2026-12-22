@@ -20,6 +20,8 @@ export default function Header() {
             My Listings{' '}
             {count > 0 && <span className="badge-count">{count}</span>}
           </NavLink>
+          <a href="/tiffin/">Tiffin &amp; Cleaning</a>
+          <a href="/laundry/">Laundry</a>
         </nav>
       </div>
     </header>

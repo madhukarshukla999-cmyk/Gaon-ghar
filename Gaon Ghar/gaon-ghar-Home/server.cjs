@@ -88,6 +88,11 @@ function serveStatic(req, res, pathname) {
 
   fs.stat(filePath, (err, stats) => {
     if (!err && stats.isFile()) return streamFile(res, filePath);
+    // Service pages (/tiffin, /laundry) are separate builds: serve their own index.html
+    if (!err && stats.isDirectory()) {
+      const dirIndex = path.join(filePath, 'index.html');
+      if (fs.existsSync(dirIndex)) return streamFile(res, dirIndex);
+    }
     // React Router fallback: any unknown path serves index.html
     const indexFile = path.join(PUBLIC_DIR, 'index.html');
     fs.stat(indexFile, (err2, stats2) => {

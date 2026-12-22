@@ -47,6 +47,24 @@ export default function Home() {
           <p>Call or WhatsApp the owner straight from the listing. Gaon Ghar doesn't take a cut or sit in the middle.</p>
         </div>
       </section>
+
+      <div className="stitch-label">Services for tenants</div>
+
+      {/* Plain <a> links: Tiffin and Laundry are separate pages with their own styles. */}
+      <section className="doors">
+        <a href="/tiffin/" className="door">
+          <span className="knob" aria-hidden="true" />
+          <span className="door-icon" aria-hidden="true">🍱</span>
+          <h2>Tiffin &amp; house cleaning</h2>
+          <p>Home-cooked veg meals every day, a cook at your home, and regular room cleaning. Pay once a month.</p>
+        </a>
+        <a href="/laundry/" className="door">
+          <span className="knob" aria-hidden="true" />
+          <span className="door-icon" aria-hidden="true">🧺</span>
+          <h2>Laundry pickup &amp; drop</h2>
+          <p>We wash, dry and fold, or iron too. Pay by weight, starting at ₹150 for 6 kg.</p>
+        </a>
+      </section>
     </main>
   );
 }

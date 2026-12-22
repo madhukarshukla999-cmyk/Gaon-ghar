@@ -23,5 +23,10 @@ npm start          # builds into dist/ then serves it + the API on http://localh
 - `src/components/` — Header, Footer, ListingCard
 - `src/pages/` — Home, Browse, Room, ListRoom, MyListings
 - `src/styles/style.css` — original stylesheet, unchanged
+- `tiffin/index.html` + `src/tiffin-main.jsx` + `src/pages/tiffin/` — Tiffin & cleaning page (Othuaa). Settings: see `src/pages/tiffin/README.md`
+- `laundry/index.html` + `src/laundry-main.jsx` + `src/pages/laundry/` — Laundry page
 
 Routes: `/`, `/browse`, `/room/:id`, `/list-room`, `/my-listings`
+
+Service pages: `/tiffin/` and `/laundry/`. These are separate HTML pages in the same build
+(see `vite.config.js`), so each keeps its own stylesheet without clashing with the main app.
