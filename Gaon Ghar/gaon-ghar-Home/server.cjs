@@ -11,37 +11,7 @@ const auth = require('./auth.cjs');
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(ROOT, 'dist'); // built React app (npm run build)
-const DATA_FILE = path.join(ROOT, 'data', 'listings.json');
-const ORDERS_FILE = path.join(ROOT, 'data', 'orders.json'); // not committed to git (customer details)
-
-// ---------- tiny data layer ----------
-function readListings() {
-  try {
-    const raw = fs.readFileSync(DATA_FILE, 'utf8');
-    return JSON.parse(raw);
-  } catch (e) {
-    return [];
-  }
-}
-
-function writeListings(listings) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(listings, null, 2));
-}
-
-function readOrders() {
-  try {
-    return JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
-  } catch (e) {
-    return [];
-  }
-}
-
-function writeOrders(orders) {
-  // Write to a temp file first so a crash mid-write can't corrupt the orders file.
-  const tmp = ORDERS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(orders, null, 2));
-  fs.renameSync(tmp, ORDERS_FILE);
-}
+const store = require('./db.cjs'); // SQLite: data/gaon-ghar.db
 
 // ---------- helpers ----------
 const MIME = {
@@ -288,23 +258,30 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // ---- room photos (stored in the database) ----
+  const imageMatch = pathname.match(/^\/api\/images\/([a-f0-9-]{36})$/);
+  if (imageMatch && req.method === 'GET') {
+    const img = store.getImage(imageMatch[1]);
+    if (!img) return sendJSON(res, 404, { error: 'Image not found' });
+    res.writeHead(200, {
+      'Content-Type': img.mime,
+      'Content-Length': img.data.length,
+      'Cache-Control': 'public, max-age=31536000, immutable', // ids are random and never reused
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.end(Buffer.from(img.data));
+  }
+
   // ---- listings ----
   if (pathname === '/api/listings' && req.method === 'GET') {
-    let listings = readListings();
     const { village, district, listingType, roomType, maxPrice, mine } = Object.fromEntries(url.searchParams);
-
+    let ownerId;
     if (mine) {
       const { user, denied } = requireRole(req, 'provider');
       if (denied) return deny(denied);
-      listings = listings.filter((l) => l.ownerId === user.id);
+      ownerId = user.id;
     }
-    if (village) listings = listings.filter((l) => l.village.toLowerCase().includes(village.toLowerCase()));
-    if (district) listings = listings.filter((l) => l.district.toLowerCase().includes(district.toLowerCase()));
-    if (listingType) listings = listings.filter((l) => l.listingType === listingType);
-    if (roomType) listings = listings.filter((l) => l.roomType === roomType);
-    if (maxPrice) listings = listings.filter((l) => l.price <= Number(maxPrice));
-
-    listings.sort((a, b) => b.createdAt - a.createdAt);
+    const listings = store.findListings({ ownerId, village, district, listingType, roomType, maxPrice });
     return sendJSON(res, 200, listings.map(publicListing));
   }
 
@@ -317,17 +294,7 @@ const server = http.createServer(async (req, res) => {
       if (!clean.title || !clean.village || !clean.contactPhone) {
         return sendJSON(res, 400, { error: 'Title, village, and contact phone are required' });
       }
-
-      const listing = {
-        id: crypto.randomUUID(),
-        ownerId: user.id,
-        createdAt: Date.now(),
-        ...clean,
-      };
-
-      const listings = readListings();
-      listings.push(listing);
-      writeListings(listings);
+      const listing = store.createListing({ id: crypto.randomUUID(), ownerId: user.id, createdAt: Date.now(), ...clean });
       return sendJSON(res, 201, publicListing(listing));
     } catch (e) {
       const status = e.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
@@ -337,8 +304,7 @@ const server = http.createServer(async (req, res) => {
 
   const singleMatch = pathname.match(/^\/api\/listings\/([a-zA-Z0-9-]+)$/);
   if (singleMatch && req.method === 'GET') {
-    const listings = readListings();
-    const listing = listings.find((l) => l.id === singleMatch[1]);
+    const listing = store.getListing(singleMatch[1]);
     if (!listing) return sendJSON(res, 404, { error: 'Listing not found' });
     return sendJSON(res, 200, publicListing(listing));
   }
@@ -347,31 +313,27 @@ const server = http.createServer(async (req, res) => {
     const { user, denied } = requireRole(req, 'provider');
     if (denied) return deny(denied);
     try {
-      const listings = readListings();
-      const idx = listings.findIndex((l) => l.id === singleMatch[1]);
-      if (idx === -1) return sendJSON(res, 404, { error: 'Listing not found' });
-      if (listings[idx].ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only edit your own listing' });
+      const existing = store.getListing(singleMatch[1]);
+      if (!existing) return sendJSON(res, 404, { error: 'Listing not found' });
+      if (existing.ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only edit your own listing' });
 
       const body = await readBody(req);
-      const clean = sanitizeListingInput({ ...listings[idx], ...body });
-      listings[idx] = { ...listings[idx], ...clean };
-      writeListings(listings);
-      return sendJSON(res, 200, publicListing(listings[idx]));
+      // Existing photos are URLs and get filtered out here; only newly uploaded photos replace them.
+      const clean = sanitizeListingInput({ ...existing, ...body });
+      return sendJSON(res, 200, publicListing(store.updateListing(existing.id, clean, clean.images)));
     } catch (e) {
-      return sendJSON(res, 400, { error: 'Invalid request body' });
+      const status = e.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400;
+      return sendJSON(res, status, { error: e.message === 'PAYLOAD_TOO_LARGE' ? 'Images too large — try fewer or smaller photos' : 'Invalid request body' });
     }
   }
 
   if (singleMatch && req.method === 'DELETE') {
     const { user, denied } = requireRole(req, 'provider');
     if (denied) return deny(denied);
-    const listings = readListings();
-    const idx = listings.findIndex((l) => l.id === singleMatch[1]);
-    if (idx === -1) return sendJSON(res, 404, { error: 'Listing not found' });
-    if (listings[idx].ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only delete your own listing' });
-
-    listings.splice(idx, 1);
-    writeListings(listings);
+    const existing = store.getListing(singleMatch[1]);
+    if (!existing) return sendJSON(res, 404, { error: 'Listing not found' });
+    if (existing.ownerId !== user.id) return sendJSON(res, 403, { error: 'You can only delete your own listing' });
+    store.deleteListing(existing.id); // photos are deleted with it
     return sendJSON(res, 200, { ok: true });
   }
 
@@ -394,9 +356,7 @@ const server = http.createServer(async (req, res) => {
         customerId: user.id,
         ...clean,
       };
-      const orders = readOrders();
-      orders.push(order);
-      writeOrders(orders);
+      store.insertOrder(order);
       auth.updateUser(user.id, { address: clean.address }); // pre-fill next time
       return sendJSON(res, 201, { id: order.id, createdAt: order.createdAt });
     } catch (e) {
@@ -407,24 +367,19 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/orders/mine' && req.method === 'GET') {
     const { user, denied } = requireRole(req, 'customer');
     if (denied) return deny(denied);
-    const mine = readOrders()
-      .filter((o) => o.customerId === user.id)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return sendJSON(res, 200, mine.map(orderForCustomer));
+    return sendJSON(res, 200, store.customerOrders(user.id).map(orderForCustomer));
   }
 
   const cancelMatch = pathname.match(/^\/api\/orders\/([A-Z0-9-]+)\/cancel$/);
   if (cancelMatch && req.method === 'POST') {
     const { user, denied } = requireRole(req, 'customer');
     if (denied) return deny(denied);
-    const orders = readOrders();
-    const order = orders.find((o) => o.id === cancelMatch[1] && o.customerId === user.id);
-    if (!order) return sendJSON(res, 404, { error: 'Order not found' });
-    if (!isOpen(order)) return sendJSON(res, 409, { error: 'A provider has already accepted this order. Please call them to cancel.' });
-    order.status = 'cancelled';
-    order.updatedAt = new Date().toISOString();
-    writeOrders(orders);
-    return sendJSON(res, 200, orderForCustomer(order));
+    const order = store.getOrder(cancelMatch[1]);
+    if (!order || order.customerId !== user.id) return sendJSON(res, 404, { error: 'Order not found' });
+    if (!store.setOrderStatus(order.id, 'cancelled', { customerId: user.id, onlyIfOpen: true })) {
+      return sendJSON(res, 409, { error: 'A provider has already accepted this order. Please call them to cancel.' });
+    }
+    return sendJSON(res, 200, orderForCustomer(store.getOrder(order.id)));
   }
 
   // ---- orders: service providers ----
@@ -432,32 +387,21 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/provider/orders' && req.method === 'GET') {
     const { user, denied } = requireRole(req, 'provider');
     if (denied) return deny(denied);
-    const list = readOrders()
-      .filter((o) => (isOpen(o) && user.services.includes(o.service)) || o.providerId === user.id)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return sendJSON(res, 200, list.map(orderForProvider));
+    return sendJSON(res, 200, store.providerOrders(user.id, user.services).map(orderForProvider));
   }
 
   const acceptMatch = pathname.match(/^\/api\/provider\/orders\/([A-Z0-9-]+)\/accept$/);
   if (acceptMatch && req.method === 'POST') {
     const { user, denied } = requireRole(req, 'provider');
     if (denied) return deny(denied);
-    // The read-check-write below runs without awaiting, so two providers can't both win.
-    const orders = readOrders();
-    const order = orders.find((o) => o.id === acceptMatch[1]);
+    const order = store.getOrder(acceptMatch[1]);
     if (!order || !user.services.includes(order.service)) return sendJSON(res, 404, { error: 'Order not found' });
-    if (!isOpen(order)) {
-      return sendJSON(res, 409, { error: order.status === 'cancelled' ? 'The customer cancelled this order.' : 'Another provider accepted this order first.' });
+    // acceptOrder only succeeds if the order is still open, so the first provider wins.
+    if (!store.acceptOrder(order.id, user)) {
+      const now = store.getOrder(order.id);
+      return sendJSON(res, 409, { error: now.status === 'cancelled' ? 'The customer cancelled this order.' : 'Another provider accepted this order first.' });
     }
-    Object.assign(order, {
-      status: 'accepted',
-      providerId: user.id,
-      providerName: user.name,
-      providerPhone: user.phone,
-      acceptedAt: new Date().toISOString(),
-    });
-    writeOrders(orders);
-    return sendJSON(res, 200, orderForProvider(order));
+    return sendJSON(res, 200, orderForProvider(store.getOrder(order.id)));
   }
 
   const statusMatch = pathname.match(/^\/api\/provider\/orders\/([A-Z0-9-]+)$/);
@@ -467,13 +411,10 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req, 1024);
       if (!['accepted', 'done', 'cancelled'].includes(body.status)) return sendJSON(res, 400, { error: 'Invalid status' });
-      const orders = readOrders();
-      const order = orders.find((o) => o.id === statusMatch[1] && o.providerId === user.id);
-      if (!order) return sendJSON(res, 404, { error: 'Order not found' });
-      order.status = body.status;
-      order.updatedAt = new Date().toISOString();
-      writeOrders(orders);
-      return sendJSON(res, 200, orderForProvider(order));
+      if (!store.setOrderStatus(statusMatch[1], body.status, { providerId: user.id })) {
+        return sendJSON(res, 404, { error: 'Order not found' });
+      }
+      return sendJSON(res, 200, orderForProvider(store.getOrder(statusMatch[1])));
     } catch (e) {
       return sendJSON(res, 400, { error: 'Invalid request body' });
     }
@@ -493,16 +434,10 @@ const server = http.createServer(async (req, res) => {
 function claimDeviceListings(user, deviceId) {
   if (user.role !== 'provider' || !user.services.includes('rooms')) return;
   if (!deviceId || !/^[a-f0-9-]{20,40}$/i.test(deviceId)) return;
-  const userIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'users.json'), 'utf8')).map((u) => u.id));
-  if (userIds.has(deviceId)) return; // never take over a real account's listings
-  const listings = readListings();
-  let moved = 0;
-  for (const l of listings) {
-    if (l.ownerId === deviceId) { l.ownerId = user.id; moved++; }
-  }
-  if (moved) writeListings(listings);
+  if (store.getUser(deviceId)) return; // never take over a real account's listings
+  store.claimListings(deviceId, user.id);
 }
 
 server.listen(PORT, () => {
-  console.log(`Gaon Ghar running at http://localhost:${PORT}`);
+  console.log(`Gaon Ghar running at http://localhost:${PORT} (database: ${path.relative(ROOT, store.DB_FILE)})`);
 });

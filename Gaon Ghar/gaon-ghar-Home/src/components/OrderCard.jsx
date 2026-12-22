@@ -3,12 +3,7 @@ import { SERVICE_NAMES } from '../session.js';
 export const STATUS_LABEL = { new: 'Waiting for a provider', accepted: 'Accepted', done: 'Done', cancelled: 'Cancelled' };
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 const when = (iso) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-const callLinks = (phone) => (
-  <>
-    <a href={`tel:+91${phone}`}>{phone}</a>{' · '}
-    <a href={`https://wa.me/91${phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
-  </>
-);
+const callLinks = (phone) => <a href={`tel:+91${phone}`}>Call {phone}</a>;
 
 // One booking. `view` is "customer" or "provider"; `children` holds the action buttons.
 export default function OrderCard({ order: o, view, children }) {

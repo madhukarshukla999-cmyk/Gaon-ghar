@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { SERVICE_NAMES } from '../session.js';
 import OrderCard from '../components/OrderCard.jsx';
 import RequireRole from '../components/RequireRole.jsx';
+import { useOrderAlerts } from '../useOrderAlerts.js';
 
 const TABS = [
   { id: 'open', label: 'New orders' },
@@ -65,10 +66,10 @@ function Dashboard() {
 
   useEffect(() => { if (takesOrders) load(); }, [load, takesOrders]);
 
-  // Check for new orders every 30 seconds while the page is open.
+  // Check for new orders every 15 seconds while the page is open.
   useEffect(() => {
     if (!takesOrders) return undefined;
-    const t = setInterval(load, 30000);
+    const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, [load, takesOrders]);
 
@@ -87,12 +88,13 @@ function Dashboard() {
     act(`/api/provider/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
   };
 
-  const groups = {
+  const groups = useMemo(() => ({
     open: (orders || []).filter((o) => o.status === 'new'),
     active: (orders || []).filter((o) => o.status === 'accepted'),
     closed: (orders || []).filter((o) => o.status === 'done' || o.status === 'cancelled'),
-  };
+  }), [orders]);
   const shown = groups[tab];
+  const alerts = useOrderAlerts(orders && takesOrders ? groups.open : null);
 
   return (
     <main className="wrap">
@@ -125,6 +127,23 @@ function Dashboard() {
             New orders are shown to every provider who offers that service. The first one to press{' '}
             <strong>Accept</strong> gets the order and the customer's phone number.
           </p>
+          <div className="alert-bar">
+            {alerts.enabled ? (
+              <>
+                <span>🔔 Alerts are on: you'll hear a sound{alerts.permission === 'granted' ? ' and get a notification' : ''} for each new order while this page is open.</span>
+                <button type="button" className="btn btn-outline" onClick={alerts.turnOff}>Turn off</button>
+              </>
+            ) : (
+              <>
+                <span>🔕 Get a sound and notification when a new order arrives.</span>
+                <button type="button" className="btn btn-primary" onClick={alerts.turnOn}>Turn on alerts</button>
+              </>
+            )}
+            {alerts.enabled && alerts.permission === 'denied' && (
+              <small>Notifications are blocked in this browser. Allow them in the site settings (🔒 next to the address) to get pop-ups.</small>
+            )}
+          </div>
+
           <div className="role-tabs" role="tablist" aria-label="Orders">
             {TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
@@ -141,7 +160,7 @@ function Dashboard() {
               <span className="display" style={{ fontSize: '1.3rem' }}>
                 {tab === 'open' ? 'No new orders right now' : 'Nothing here yet'}
               </span>
-              <p>{tab === 'open' ? 'This page checks for new orders every 30 seconds.' : 'Orders you accept will show up here.'}</p>
+              <p>{tab === 'open' ? 'This page checks for new orders every 15 seconds.' : 'Orders you accept will show up here.'}</p>
             </div>
           )}
           {shown.length > 0 && (

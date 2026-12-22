@@ -1,7 +1,7 @@
 # Gaon Ghar (गाँव घर) — React version
 
-Same app, rebuilt with **React + Vite + React Router**. The Node API (`server.cjs`) and
-`data/listings.json` are unchanged in behaviour.
+Rooms, Tiffin & Cleaning and Laundry for rural India, built with **React + Vite + React Router**
+and a plain Node.js API (`server.cjs`) with a SQLite database. Needs **Node.js 22.13 or newer**.
 
 ## Accounts
 Two kinds of account, both log in with mobile number + password at `/login` and `/signup`:
@@ -20,12 +20,26 @@ customer's phone number. The customer then sees the provider's name and number.
 Statuses: new → accepted → done (or cancelled).
 
 ### Where data is stored
-All in `data/` as JSON files. `listings.json` is in git; `users.json` (password hashes),
-`sessions.json` and `orders.json` are not, because they hold private data. Passwords are
-hashed with scrypt; logins use an HttpOnly cookie that lasts 30 days.
+Everything is in one SQLite file: `data/gaon-ghar.db` (accounts, sessions, listings, room photos,
+orders). It uses Node's built-in `node:sqlite`, so there's nothing extra to install, but it
+needs **Node.js 22.13 or newer**. The file is not in git because it holds private data.
 
+**Back up the site** by copying `data/gaon-ghar.db` while the server is stopped.
+Set `DB_FILE=/some/path/gaon-ghar.db` to keep it somewhere else (for example on a host's
+persistent disk).
+
+On the first start, the server imports the old `data/*.json` files (`listings.json`,
+`users.json`, `sessions.json`, `orders.json`) into the database, once. After that the JSON
+files are ignored. `listings.json` stays in git as sample data for new installs.
+
+Passwords are hashed with scrypt; logins use an HttpOnly cookie that lasts 30 days.
 Rooms listed before accounts existed are moved into a provider's account the first time
 that provider (with Rooms ticked) logs in or signs up from the same browser.
+
+### New-order alerts
+On the dashboard, providers press **Turn on alerts** once. While the dashboard is open
+(even in a background tab) it checks every 15 seconds and plays a sound, shows a browser
+notification and puts the count in the tab title. Notifications need `localhost` or `https`.
 
 ## Run in development
 ```bash
@@ -42,7 +56,8 @@ npm start          # builds into dist/ then serves it + the API on http://localh
 ## Structure
 - `server.cjs` — Node HTTP server: JSON API (`/api/auth`, `/api/listings`, `/api/orders`, `/api/provider`) + serves `dist/` with SPA fallback
 - `auth.cjs` — accounts, password hashing, login sessions, rate limits
-- `data/listings.json` — listing storage
+- `db.cjs` — SQLite tables and queries, one-time import of the old JSON files
+- `data/gaon-ghar.db` — the database (created on first start); `data/listings.json` — sample listings imported on first start
 - `src/api.js`, `src/utils.js` — ported from `main.js`
 - `src/AuthContext.jsx` — logged-in user + "My Listings" badge count; `src/session.js` — login API used by all pages
 - `src/components/` — Header, Footer, ListingCard

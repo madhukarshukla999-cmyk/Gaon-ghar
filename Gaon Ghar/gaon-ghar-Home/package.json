@@ -20,5 +20,8 @@
     "concurrently": "^9.0.1",
     "vite": "^5.4.8"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  }
 }
