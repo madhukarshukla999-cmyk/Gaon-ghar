@@ -4,7 +4,7 @@ Tiffin and house cleaning page, served at `/tiffin/` in the Gaon Ghar app. Run i
 
 ## Settings
 At the top of `src/pages/tiffin/Othuaa.jsx`, edit `OWNER_WHATSAPP` (your number, e.g. 919876543210), `SUNDAY_PRICE`, `DEEP_PRICE` and `COUPONS`.
-Bookings are sent to you on WhatsApp. There is no backend.
+Bookings are saved on the server (see `/orders`, explained in the main README). Customers can also send them on WhatsApp.
 
 
 ## Special meal

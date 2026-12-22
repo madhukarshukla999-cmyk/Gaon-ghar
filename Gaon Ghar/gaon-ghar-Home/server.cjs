@@ -7,10 +7,16 @@ const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
 
-const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
+
+// Optional settings file (ADMIN_KEY, PORT). Needs Node 20.12+; otherwise set real env vars.
+const ENV_FILE = path.join(ROOT, '.env');
+if (typeof process.loadEnvFile === 'function' && fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+
+const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(ROOT, 'dist'); // built React app (npm run build)
 const DATA_FILE = path.join(ROOT, 'data', 'listings.json');
+const ORDERS_FILE = path.join(ROOT, 'data', 'orders.json'); // not committed to git (customer details)
 
 // ---------- tiny data layer ----------
 function readListings() {
@@ -24,6 +30,21 @@ function readListings() {
 
 function writeListings(listings) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(listings, null, 2));
+}
+
+function readOrders() {
+  try {
+    return JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeOrders(orders) {
+  // Write to a temp file first so a crash mid-write can't corrupt the orders file.
+  const tmp = ORDERS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(orders, null, 2));
+  fs.renameSync(tmp, ORDERS_FILE);
 }
 
 // ---------- helpers ----------
@@ -49,11 +70,11 @@ function sendJSON(res, status, data) {
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, MAX = 25 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let chunks = [];
     let size = 0;
-    const MAX = 25 * 1024 * 1024; // 25MB cap (covers a handful of base64 photos)
+    // Default 25MB cap covers a handful of base64 photos; orders pass a much smaller cap.
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > MAX) {
@@ -129,6 +150,47 @@ function sanitizeListingInput(body) {
   return clean;
 }
 
+const ORDER_STATUSES = ['new', 'confirmed', 'done', 'cancelled'];
+
+function sanitizeOrderInput(body) {
+  const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const service = ['tiffin', 'laundry'].includes(body.service) ? body.service : null;
+  const name = str(body.name, 80);
+  const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
+  const address = str(body.address, 300);
+  const total = Math.round(Number(body.total));
+  const lines = Array.isArray(body.lines) ? body.lines.map((l) => str(l, 300)).filter(Boolean).slice(0, 30) : [];
+
+  if (!service) return { error: 'Unknown service' };
+  if (!name) return { error: 'Please enter your name' };
+  if (!/^[6-9]\d{9}$/.test(phone)) return { error: 'Please enter a valid 10-digit mobile number' };
+  if (!address) return { error: 'Please enter your address' };
+  if (!Number.isFinite(total) || total < 0 || total > 1000000) return { error: 'Invalid total' };
+  return { service, name, phone, address, total, lines };
+}
+
+// Viewing/updating orders needs the ADMIN_KEY set on the server.
+function checkAdmin(req) {
+  const key = process.env.ADMIN_KEY;
+  if (!key) return { status: 503, error: 'ADMIN_KEY is not set on the server. See README.' };
+  const given = Buffer.from(String(req.headers['x-admin-key'] || ''));
+  const expected = Buffer.from(key);
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return { status: 401, error: 'Wrong admin password' };
+  }
+  return null;
+}
+
+// Basic spam guard: at most 20 bookings per IP address per 10 minutes.
+const orderHits = new Map();
+function tooManyOrders(ip) {
+  const now = Date.now();
+  const recent = (orderHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  recent.push(now);
+  orderHits.set(ip, recent);
+  return recent.length > 20;
+}
+
 // ---------- request handler ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -137,7 +199,7 @@ const server = http.createServer(async (req, res) => {
   // CORS (harmless for same-origin local use, useful if frontend is opened separately)
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Owner-Id');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     return res.end();
@@ -223,6 +285,57 @@ const server = http.createServer(async (req, res) => {
     listings.splice(idx, 1);
     writeListings(listings);
     return sendJSON(res, 200, { ok: true });
+  }
+
+  // ---- orders (Tiffin + Laundry bookings) ----
+  if (pathname === '/api/orders' && req.method === 'POST') {
+    if (tooManyOrders(req.socket.remoteAddress)) {
+      return sendJSON(res, 429, { error: 'Too many bookings from this device. Please try again in a few minutes.' });
+    }
+    try {
+      const clean = sanitizeOrderInput(await readBody(req, 50 * 1024));
+      if (clean.error) return sendJSON(res, 400, { error: clean.error });
+
+      const prefix = clean.service === 'tiffin' ? 'OTH' : 'GGL';
+      const order = {
+        id: `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        createdAt: new Date().toISOString(),
+        status: 'new',
+        ...clean,
+      };
+      const orders = readOrders();
+      orders.push(order);
+      writeOrders(orders);
+      return sendJSON(res, 201, { id: order.id, createdAt: order.createdAt });
+    } catch (e) {
+      return sendJSON(res, 400, { error: 'Invalid request body' });
+    }
+  }
+
+  if (pathname === '/api/orders' && req.method === 'GET') {
+    const denied = checkAdmin(req);
+    if (denied) return sendJSON(res, denied.status, { error: denied.error });
+    const orders = readOrders().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return sendJSON(res, 200, orders);
+  }
+
+  const orderMatch = pathname.match(/^\/api\/orders\/([A-Z0-9-]+)$/);
+  if (orderMatch && req.method === 'PATCH') {
+    const denied = checkAdmin(req);
+    if (denied) return sendJSON(res, denied.status, { error: denied.error });
+    try {
+      const body = await readBody(req, 1024);
+      if (!ORDER_STATUSES.includes(body.status)) return sendJSON(res, 400, { error: 'Invalid status' });
+      const orders = readOrders();
+      const order = orders.find((o) => o.id === orderMatch[1]);
+      if (!order) return sendJSON(res, 404, { error: 'Order not found' });
+      order.status = body.status;
+      order.updatedAt = new Date().toISOString();
+      writeOrders(orders);
+      return sendJSON(res, 200, order);
+    } catch (e) {
+      return sendJSON(res, 400, { error: 'Invalid request body' });
+    }
   }
 
   // ---- static files ----

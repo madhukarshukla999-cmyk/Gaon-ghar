@@ -6,6 +6,7 @@ import Browse from './pages/Browse.jsx';
 import Room from './pages/Room.jsx';
 import ListRoom from './pages/ListRoom.jsx';
 import MyListings from './pages/MyListings.jsx';
+import Orders from './pages/Orders.jsx';
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/room/:id" element={<Room />} />
         <Route path="/list-room" element={<ListRoom />} />
         <Route path="/my-listings" element={<MyListings />} />
+        <Route path="/orders" element={<Orders />} />
         <Route
           path="*"
           element={

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# Settings with your admin password
+.env
+# Customer orders (names, phones, addresses) stay on the server, not in git
+data/orders.json
+data/orders.json.tmp

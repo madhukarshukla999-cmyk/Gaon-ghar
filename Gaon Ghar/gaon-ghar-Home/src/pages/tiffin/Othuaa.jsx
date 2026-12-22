@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { submitOrder } from "../../orders.js";
 
 // Othuaa: tiffin and house cleaning page for a room rental site.
 // Drop this file into your React project and render <Othuaa />.
@@ -209,6 +210,7 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
   const [done, setDone] = useState(null);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState(false);
   const [hist, setHist] = useState(() => store.get("history", []));
   useEffect(() => { store.set("form", f); }, [f]);
 
@@ -247,17 +249,26 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
     `Total: ${fmt(total)}`,
   ].filter(Boolean).join("\n");
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!q.total) return setErr("Choose a plan or a special meal first.");
     if (!/^[6-9]\d{9}$/.test(f.p.replace(/\D/g, "").slice(-10))) return setErr("Enter a valid 10-digit mobile number.");
     if (hasPlan && f.d < today) return setErr("Pick a start date from today onwards.");
     if (spN > 0 && f.sd < today) return setErr("Pick a date for your special meal, from today onwards.");
     setErr("");
-    const id = "OTH" + Date.now().toString(36).toUpperCase().slice(-6);
-    const rec = { id, at: new Date().toISOString(), text: summary(id, q.total), total: q.total };
-    const next = [rec, ...hist].slice(0, 5);
-    setHist(next); store.set("history", next); setDone(rec);
+    setSending(true);
+    try {
+      // Lines after "Name/Phone/Address" go to the server as the order details.
+      const lines = summary("", q.total).split("\n").slice(4);
+      const { id } = await submitOrder({ service: "tiffin", name: f.n, phone: f.p, address: f.a, total: q.total, lines });
+      const rec = { id, at: new Date().toISOString(), text: summary(id, q.total), total: q.total };
+      const next = [rec, ...hist].slice(0, 5);
+      setHist(next); store.set("history", next); setDone(rec);
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   const copy = async () => {
@@ -342,11 +353,11 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
             </ul>
           )}
         </div>
-        <button className="btn" type="submit">Request booking</button>
+        <button className="btn" type="submit" disabled={sending}>{sending ? "Sending…" : "Request booking"}</button>
       </div>
       {done && (
         <div id="done" role="status">
-          <b>Request {done.id} is ready.</b> Send it to us on WhatsApp and we will confirm timings.
+          <b>Booking {done.id} received.</b> We will call you to confirm timings. You can also send it on WhatsApp.
           <div className="row2">
             <a className="btn sm" href={wa(done.text)} target="_blank" rel="noreferrer">Send on WhatsApp</a>
             <button type="button" className="btn ghost sm" onClick={copy}>{copied ? "Copied" : "Copy summary"}</button>

@@ -53,7 +53,7 @@ export function upcomingDates(count = 6, now = new Date()) {
   return out;
 }
 
-/** Save a booking to this device (no login) and return it with an ID. */
+/** Save a copy of a booking on this device. Pass `id` (from the server) to keep the same booking ID. */
 export function saveBooking(data) {
   const booking = {
     id: "GGL-" + Date.now().toString(36).toUpperCase().slice(-6),

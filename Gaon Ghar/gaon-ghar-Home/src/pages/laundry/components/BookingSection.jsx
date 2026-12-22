@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ITEMS, PAY_PER_PIECE, PLAN_OPTIONS, SLOTS, inr } from "../data.js";
 import { bookNowPickup, saveBooking, upcomingDates } from "../booking.js";
+import { submitOrder } from "../../../orders.js";
 import { CalendarIcon, VanIcon } from "./Icons.jsx";
 
 const EMPTY = { name: "", phone: "", address: "", notes: "" };
@@ -25,6 +26,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
   const [invalid, setInvalid] = useState({});
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
+  const [sending, setSending] = useState(false);
 
   const dates = useMemo(() => upcomingDates(), []);
   const [dateKey, setDateKey] = useState(dates[0].key);
@@ -47,7 +49,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
     setForm((f) => ({ ...f, [name]: name === "phone" ? value.replace(/\D/g, "") : value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const bad = {};
     const missing = [];
@@ -60,7 +62,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
     if (isPiece && total === 0) return setError("Add at least one item in “Pay per piece” above.");
     setError("");
 
-    const booking = saveBooking({
+    const details = {
       type: mode === "now" ? "Book now" : "Scheduled",
       pickup: pickupText,
       plan: planLabel,
@@ -70,9 +72,32 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
       phone: form.phone,
       address: form.address.trim(),
       notes: form.notes.trim(),
-    });
-    setConfirmed(booking);
-    setForm(EMPTY);
+    };
+
+    setSending(true);
+    try {
+      const { id } = await submitOrder({
+        service: "laundry",
+        name: details.name,
+        phone: details.phone,
+        address: details.address,
+        total: amount,
+        lines: [
+          `Booking: ${details.type}`,
+          `Pickup: ${details.pickup}`,
+          `Plan: ${details.plan}`,
+          details.items.length > 0 && `Items: ${details.items.join(", ")}`,
+          details.notes && `Notes: ${details.notes}`,
+        ].filter(Boolean),
+      });
+      // Also keep a copy on this device, under the ID the server gave us.
+      setConfirmed(saveBooking({ ...details, id }));
+      setForm(EMPTY);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   const cls = (field) => (invalid[field] ? "invalid" : undefined);
@@ -196,8 +221,8 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
             Pickup: <strong>{pickupText}</strong> · Total: <strong>{inr(amount)}</strong>
           </p>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="btn btn-primary" type="submit">
-            {mode === "now" ? "Book now" : "Schedule booking"}
+          <button className="btn btn-primary" type="submit" disabled={sending}>
+            {sending ? "Sending…" : mode === "now" ? "Book now" : "Schedule booking"}
           </button>
         </div>
       </form>
