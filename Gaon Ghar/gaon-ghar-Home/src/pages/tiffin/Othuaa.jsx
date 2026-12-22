@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { submitOrder } from "../../orders.js";
+import { useAccount } from "../../useCustomer.js";
+import BookingLogin from "../../components/BookingLogin.jsx";
 
 // Othuaa: tiffin and house cleaning page for a room rental site.
 // Drop this file into your React project and render <Othuaa />.
@@ -211,6 +213,13 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
+
+  // Booking needs a customer account; fill in empty details from it.
+  const user = useAccount();
+  const isCustomer = user?.role === "customer";
+  useEffect(() => {
+    if (isCustomer) setF((s) => ({ ...s, n: s.n || user.name, p: s.p || user.phone, a: s.a || user.address || "" }));
+  }, [isCustomer]); // run once, when we learn the user is a customer
   const [hist, setHist] = useState(() => store.get("history", []));
   useEffect(() => { store.set("form", f); }, [f]);
 
@@ -251,6 +260,7 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!isCustomer) return setErr("Please log in as a customer to book.");
     if (!q.total) return setErr("Choose a plan or a special meal first.");
     if (!/^[6-9]\d{9}$/.test(f.p.replace(/\D/g, "").slice(-10))) return setErr("Enter a valid 10-digit mobile number.");
     if (hasPlan && f.d < today) return setErr("Pick a start date from today onwards.");
@@ -292,6 +302,7 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
 
   return (
     <form onSubmit={submit}>
+      <BookingLogin user={user} back="/tiffin/#book" />
       <fieldset>
         <legend>Tiffin</legend>
         {mealOpts.map(([v, l]) => (
@@ -353,7 +364,7 @@ function Builder({ meal, clean, deep, cook, setMeal, setClean, setDeep, setCook 
             </ul>
           )}
         </div>
-        <button className="btn" type="submit" disabled={sending}>{sending ? "Sending…" : "Request booking"}</button>
+        <button className="btn" type="submit" disabled={sending || !isCustomer}>{sending ? "Sending…" : "Request booking"}</button>
       </div>
       {done && (
         <div id="done" role="status">

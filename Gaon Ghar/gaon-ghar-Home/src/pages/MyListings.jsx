@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, getOwnerId } from '../api.js';
-import { useOwner } from '../OwnerContext.jsx';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
+import RequireRole from '../components/RequireRole.jsx';
 import { formatPrice, locationLine } from '../utils.js';
 
 function OwnerCard({ listing: l, onDelete }) {
@@ -31,15 +32,15 @@ function OwnerCard({ listing: l, onDelete }) {
   );
 }
 
-export default function MyListings() {
-  const { refreshCount } = useOwner();
+function MyListingsList() {
+  const { refreshCount } = useAuth();
   const [mine, setMine] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setMine(await api(`/api/listings?ownerId=${encodeURIComponent(getOwnerId())}`));
+      setMine(await api('/api/listings?mine=1'));
     } catch (e) {
       setError(e.message);
       setMine([]);
@@ -69,8 +70,7 @@ export default function MyListings() {
         <Link to="/list-room" className="btn btn-primary">+ Add a listing</Link>
       </div>
       <p style={{ maxWidth: 560 }}>
-        These are the listings you've published from this device and browser. There's no login —
-        remove or edit them any time below.
+        These are the listings on your service provider account. Remove them any time below.
       </p>
 
       <div>
@@ -91,4 +91,8 @@ export default function MyListings() {
       </div>
     </main>
   );
+}
+
+export default function MyListings() {
+  return <RequireRole role="provider" service="rooms"><MyListingsList /></RequireRole>;
 }

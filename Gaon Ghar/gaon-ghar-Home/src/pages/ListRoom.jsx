@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import { useOwner } from '../OwnerContext.jsx';
+import { useAuth } from '../AuthContext.jsx';
+import RequireRole from '../components/RequireRole.jsx';
 
 const ROOM_TYPES = ['Single Room', 'Shared Room', '1 BHK', '2 BHK', 'Independent House', 'Farm House', 'Plot / Land'];
 const AMENITIES = ['Electricity', 'Water supply', 'Attached bathroom', 'Kitchen', 'Furnished', 'Parking', 'Farmland attached', 'Cattle shed'];
@@ -22,11 +23,12 @@ function fileToDataUrl(file) {
   });
 }
 
-export default function ListRoom() {
+function ListRoomForm() {
   const navigate = useNavigate();
-  const { refreshCount } = useOwner();
+  const { user, refreshCount } = useAuth();
 
-  const [form, setForm] = useState(EMPTY);
+  // Contact details start from the provider's account; they can still change them.
+  const [form, setForm] = useState(() => ({ ...EMPTY, contactName: user.name, contactPhone: user.phone }));
   const [amenities, setAmenities] = useState([]);
   const [images, setImages] = useState([]); // data URLs
   const [msg, setMsg] = useState(null); // { type, text }
@@ -74,7 +76,7 @@ export default function ListRoom() {
       <h1>List your room or home</h1>
       <p style={{ maxWidth: 560 }}>
         Fill in the details below. Your listing goes live immediately and only you can edit or
-        remove it, from the <Link to="/my-listings">My Listings</Link> page on this device.
+        remove it, from your <Link to="/my-listings">My Listings</Link> page.
       </p>
 
       <form className="form-card" onSubmit={onSubmit}>
@@ -180,4 +182,8 @@ export default function ListRoom() {
       </form>
     </main>
   );
+}
+
+export default function ListRoom() {
+  return <RequireRole role="provider" service="rooms"><ListRoomForm /></RequireRole>;
 }

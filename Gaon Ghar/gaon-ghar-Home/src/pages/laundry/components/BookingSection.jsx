@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ITEMS, PAY_PER_PIECE, PLAN_OPTIONS, SLOTS, inr } from "../data.js";
 import { bookNowPickup, saveBooking, upcomingDates } from "../booking.js";
 import { submitOrder } from "../../../orders.js";
+import { useAccount } from "../../../useCustomer.js";
+import BookingLogin from "../../../components/BookingLogin.jsx";
 import { CalendarIcon, VanIcon } from "./Icons.jsx";
 
 const EMPTY = { name: "", phone: "", address: "", notes: "" };
@@ -28,6 +30,19 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
   const [confirmed, setConfirmed] = useState(null);
   const [sending, setSending] = useState(false);
 
+  // Booking needs a customer account; fill in their details from it.
+  const user = useAccount();
+  const isCustomer = user?.role === "customer";
+  const fromAccount = (f) => ({
+    ...f,
+    name: f.name || user.name,
+    phone: f.phone || user.phone,
+    address: f.address || user.address || "",
+  });
+  useEffect(() => {
+    if (isCustomer) setForm(fromAccount);
+  }, [isCustomer]); // run once, when we learn the user is a customer
+
   const dates = useMemo(() => upcomingDates(), []);
   const [dateKey, setDateKey] = useState(dates[0].key);
   const [slot, setSlot] = useState(SLOTS[0]);
@@ -51,6 +66,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isCustomer) return setError("Please log in as a customer to book.");
     const bad = {};
     const missing = [];
     if (!form.name.trim()) { bad.name = true; missing.push("name"); }
@@ -92,7 +108,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
       });
       // Also keep a copy on this device, under the ID the server gave us.
       setConfirmed(saveBooking({ ...details, id }));
-      setForm(EMPTY);
+      setForm(fromAccount({ ...EMPTY, address: details.address }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -160,6 +176,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
       </div>
 
       <form className="book-card" onSubmit={handleSubmit} noValidate>
+        <BookingLogin user={user} back="/laundry/#book" />
         {mode === "schedule" && (
           <>
             <div className="field field-full">
@@ -221,7 +238,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
             Pickup: <strong>{pickupText}</strong> · Total: <strong>{inr(amount)}</strong>
           </p>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="btn btn-primary" type="submit" disabled={sending}>
+          <button className="btn btn-primary" type="submit" disabled={sending || !isCustomer}>
             {sending ? "Sending…" : mode === "now" ? "Book now" : "Schedule booking"}
           </button>
         </div>
