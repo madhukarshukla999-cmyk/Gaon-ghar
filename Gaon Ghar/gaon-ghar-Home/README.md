@@ -1,15 +1,15 @@
 # Gaon Ghar (गाँव घर) — React version
 
-Rooms, Tiffin & Cleaning and Laundry for rural India, built with **React + Vite + React Router**
+Rooms, Tiffin, Home Services (cooking & cleaning) and Laundry for rural India, built with **React + Vite + React Router**
 and a plain Node.js API (`server.cjs`) with a SQLite database. Needs **Node.js 22.13 or newer**.
 
 ## Accounts
 Two kinds of account, both log in with mobile number + password at `/login` and `/signup`:
 
-- **Customer**: one account for all services. Needed to book Tiffin or Laundry. Sees their
+- **Customer**: one account for all services. Needed to book Tiffin, Home Services or Laundry. Sees their
   bookings at `/my-orders` and can cancel while no provider has accepted yet.
-- **Service provider**: picks one or more services (Rooms, Tiffin & Cleaning, Laundry).
-  Room providers list and manage rooms. Tiffin/Laundry providers get a dashboard at `/provider`.
+- **Service provider**: picks one or more services (Rooms, Tiffin, Home Services, Laundry).
+  Room providers list and manage rooms. The others get orders on a dashboard at `/provider`.
 
 The same mobile number can have one customer account and one provider account.
 
@@ -63,10 +63,12 @@ npm start          # builds into dist/ then serves it + the API on http://localh
 - `src/components/` — Header, Footer, ListingCard
 - `src/pages/` — Home, Browse, Room, ListRoom, MyListings
 - `src/styles/style.css` — original stylesheet, unchanged
-- `tiffin/index.html` + `src/tiffin-main.jsx` + `src/pages/tiffin/` — Tiffin & cleaning page (Othuaa). Settings: see `src/pages/tiffin/README.md`
+- `tiffin/index.html` + `src/tiffin-main.jsx` + `src/pages/tiffin/` — Tiffin page (Othuaa). Settings: see `src/pages/tiffin/README.md`
+- `home-services/index.html` + `src/home-services-main.jsx` + `src/pages/home-services/` — Home Services page (cooking, cleaning). Shares styles and helpers with Tiffin via `src/pages/tiffin/shared.jsx`
 - `laundry/index.html` + `src/laundry-main.jsx` + `src/pages/laundry/` — Laundry page
+- `src/components/ServiceHeader.jsx` — the main site header, used on the three service pages
 
 Routes: `/`, `/browse`, `/room/:id`, `/list-room`, `/my-listings`, `/login`, `/signup`, `/my-orders` (customer), `/provider` (provider dashboard)
 
-Service pages: `/tiffin/` and `/laundry/`. These are separate HTML pages in the same build
+Service pages: `/tiffin/` (meals), `/home-services/` (cook at home + cleaning) and `/laundry/`. These are separate HTML pages in the same build
 (see `vite.config.js`), so each keeps its own stylesheet without clashing with the main app.

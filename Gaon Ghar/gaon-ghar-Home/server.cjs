@@ -75,7 +75,7 @@ function serveStatic(req, res, pathname) {
 
   fs.stat(filePath, (err, stats) => {
     if (!err && stats.isFile()) return streamFile(res, filePath);
-    // Service pages (/tiffin, /laundry) are separate builds: serve their own index.html
+    // Service pages (/tiffin, /home-services, /laundry) are separate builds: serve their own index.html
     if (!err && stats.isDirectory()) {
       const dirIndex = path.join(filePath, 'index.html');
       if (fs.existsSync(dirIndex)) return streamFile(res, dirIndex);
@@ -125,7 +125,7 @@ function publicListing(l) {
 
 // ---------- orders ----------
 // new → accepted (first provider to accept gets it) → done. Can be cancelled on the way.
-const ORDER_SERVICES = ['tiffin', 'laundry'];
+const ORDER_SERVICES = ['tiffin', 'home', 'laundry'];
 
 function sanitizeOrderInput(body) {
   const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -348,7 +348,7 @@ const server = http.createServer(async (req, res) => {
       const clean = sanitizeOrderInput(await readBody(req, 50 * 1024));
       if (clean.error) return sendJSON(res, 400, { error: clean.error });
 
-      const prefix = clean.service === 'tiffin' ? 'OTH' : 'GGL';
+      const prefix = { tiffin: 'OTH', home: 'GGH', laundry: 'GGL' }[clean.service];
       const order = {
         id: `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
         createdAt: new Date().toISOString(),

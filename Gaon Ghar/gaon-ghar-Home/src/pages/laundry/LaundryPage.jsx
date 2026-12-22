@@ -7,6 +7,7 @@ import PickupSchedule from "./components/PickupSchedule.jsx";
 import PieceCalculator from "./components/PieceCalculator.jsx";
 import HowItWorks from "./components/HowItWorks.jsx";
 import BookingSection from "./components/BookingSection.jsx";
+import ServiceHeader from "../../components/ServiceHeader.jsx";
 import "./laundry.css";
 
 const emptyQty = () => Object.fromEntries(ITEMS.map((i) => [i.id, 0]));
@@ -57,6 +58,7 @@ export default function LaundryPage() {
 
   return (
     <>
+      <ServiceHeader active="/laundry/" />
       <Header onBook={startBooking} />
       <main>
         <Hero onBook={startBooking} />

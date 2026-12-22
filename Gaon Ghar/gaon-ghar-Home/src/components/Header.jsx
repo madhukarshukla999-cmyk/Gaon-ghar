@@ -24,8 +24,9 @@ export default function Header() {
         <nav className="site-nav">
           <NavLink to="/" end className={navClass}>Home</NavLink>
           <NavLink to="/browse" className={navClass}>Find a Room</NavLink>
-          {/* Plain links: Tiffin and Laundry are separate pages. */}
-          <a href="/tiffin/">Tiffin &amp; Cleaning</a>
+          {/* Plain links: Tiffin, Home Services and Laundry are separate pages. */}
+          <a href="/tiffin/">Tiffin</a>
+          <a href="/home-services/">Home Services</a>
           <a href="/laundry/">Laundry</a>
 
           {(!user || hasRooms) && <NavLink to="/list-room" className={navClass}>List a Room</NavLink>}

@@ -1,14 +1,11 @@
-# Othuaa
+# Othuaa Tiffin
 
-Tiffin and house cleaning page, served at `/tiffin/` in the Gaon Ghar app. Run it from the `gaon-ghar-Home` folder (`npm install`, then `npm run dev`).
+Tiffin page, served at `/tiffin/` in the Gaon Ghar app. Run it from the `gaon-ghar-Home` folder (`npm install`, then `npm run dev`).
+Cooking at home and cleaning are on the Home Services page (`src/pages/home-services/HomeServices.jsx`).
 
 ## Settings
-At the top of `src/pages/tiffin/Othuaa.jsx`, edit `SUNDAY_PRICE`, `DEEP_PRICE` and `COUPONS`.
-Customers must log in to book. Bookings are saved on the server and go to Tiffin providers (see "Accounts" in the main README).
+- `src/pages/tiffin/Othuaa.jsx`: `SUNDAY_PRICE`, `SPECIAL_PRICE`, `SPECIAL_DISH`, the `MEALS` plans and the weekly `MENU`.
+- `src/pages/home-services/HomeServices.jsx`: `DEEP_PRICE`, the `COOK` and `CLEAN` plans.
+- `src/pages/tiffin/shared.jsx`: `COUPONS` (used on both pages), styles and icons.
 
-
-## Special meal
-`SPECIAL_PRICE` and `SPECIAL_DISH` at the top of `src/pages/tiffin/Othuaa.jsx` set the one-time special lunch or dinner.
-
-## Home cook
-Edit the `COOK` list near the top of `src/pages/tiffin/Othuaa.jsx` to change the cook plans, prices and wording.
+Customers must log in to book. Bookings are saved on the server and go to providers who offer that service (see "Accounts" in the main README).

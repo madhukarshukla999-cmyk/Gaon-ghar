@@ -4,8 +4,8 @@ import { useAuth } from '../AuthContext.jsx';
 import { SERVICE_NAMES, login, signup } from '../session.js';
 
 const ROLES = [
-  { id: 'customer', label: 'Customer', hint: 'One account to book Tiffin, Laundry and more.' },
-  { id: 'provider', label: 'Service provider', hint: 'List rooms or take Tiffin and Laundry orders.' },
+  { id: 'customer', label: 'Customer', hint: 'One account to book Tiffin, Home Services, Laundry and more.' },
+  { id: 'provider', label: 'Service provider', hint: 'List rooms or take Tiffin, Home Services and Laundry orders.' },
 ];
 
 // Only allow coming back to a page on this site.
@@ -46,8 +46,8 @@ export default function Auth() {
         : await login(role, form.phone, form.password);
       setUser(user);
       const target = safeNext(next, user.role === 'provider' ? '/provider' : '/my-orders');
-      // Tiffin and Laundry are separate pages, so leave the React app to reach them.
-      if (target.startsWith('/tiffin') || target.startsWith('/laundry')) window.location.assign(target);
+      // Tiffin, Home Services and Laundry are separate pages, so leave the React app to reach them.
+      if (/^\/(tiffin|home-services|laundry)\b/.test(target)) window.location.assign(target);
       else navigate(target, { replace: true });
     } catch (err) {
       setError(err.message);
