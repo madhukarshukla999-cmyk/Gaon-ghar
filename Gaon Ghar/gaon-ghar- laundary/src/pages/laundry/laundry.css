@@ -1,0 +1,265 @@
+/* ==========================================================
+   Gaon Ghar — Laundry Service page
+   ========================================================== */
+:root {
+  --bg: #EEF5F0;
+  --ink: #173A3A;
+  --ink-soft: #3D5656;
+  --yellow: #F0B323;
+  --yellow-dark: #D99E12;
+  --card: #FFFFFF;
+  --border: #D9E2DD;
+  --radius: 14px;
+  --font-head: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  line-height: 1.6;
+  background-color: var(--bg);
+  /* Sparkle + dot pattern sized to the tiffin page: sparkles on a 120px square
+     grid (≈12% of the 1000px content width), ~14px across, with a small yellow
+     dot in the centre of every grid cell. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M30 23Q31 29 37 30Q31 31 30 37Q29 31 23 30Q29 29 30 23Z' fill='%23BFDDC9'/%3E%3Ccircle cx='90' cy='90' r='2.4' fill='%23F1C661'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+.container { width: min(1000px, 100% - 3rem); margin-inline: auto; }
+
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.1; color: var(--ink); }
+h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.3rem; font-weight: 700; }
+
+a { color: inherit; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-body); font-weight: 700; font-size: 1rem;
+  padding: 0.8rem 1.6rem; border-radius: 999px;
+  border: 2px solid transparent; cursor: pointer; text-decoration: none;
+  transition: background .15s, transform .15s, border-color .15s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-sm { padding: 0.5rem 1.1rem; font-size: 0.9rem; }
+.btn-primary { background: var(--yellow); color: var(--ink); }
+.btn-primary:hover { background: var(--yellow-dark); }
+.btn-outline { background: transparent; color: var(--ink); border-color: var(--ink); }
+.btn-outline:hover { background: var(--ink); color: #fff; }
+.btn:focus-visible, .day-tab:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--yellow); outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.4rem 0;
+}
+.brand { font-family: var(--font-head); font-weight: 800; font-size: 1.15rem; text-decoration: none; }
+
+
+/* ---------- Hero ---------- */
+.hero {
+  display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 2rem;
+  padding: 3rem 0 4rem;
+}
+.lead { font-size: 1.1rem; color: var(--ink-soft); margin: 1.4rem 0 1.8rem; max-width: 34rem; }
+.hi-line { display: block; margin-top: .5rem; font-weight: 600; color: var(--ink); }
+.hero-actions { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+.hero-art { display: flex; justify-content: center; }
+.washer { width: min(320px, 100%); height: auto; }
+
+/* ---------- Washer animation ---------- */
+.washer * { transform-box: view-box; }
+
+/* Body rumbles in short bursts, then rests. */
+.washer .machine { animation: rumble 4s ease-in-out infinite; transform-origin: 120px 196px; }
+@keyframes rumble {
+  0%, 40%, 100% { transform: translate(0, 0) rotate(0); }
+  5%  { transform: translate(-1px, -0.5px) rotate(-0.6deg); }
+  10% { transform: translate(1px, 0) rotate(0.6deg); }
+  15% { transform: translate(-1px, -0.5px) rotate(-0.5deg); }
+  20% { transform: translate(1px, 0) rotate(0.5deg); }
+  25% { transform: translate(-0.6px, 0) rotate(-0.3deg); }
+  30% { transform: translate(0.6px, 0) rotate(0.3deg); }
+}
+
+/* Clothes spin inside the drum. */
+.washer .drum { animation: spin 2.4s linear infinite; transform-origin: 120px 134px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Water sloshes side to side. */
+.washer .water { animation: slosh 1.6s ease-in-out infinite; transform-origin: 120px 150px; }
+@keyframes slosh { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+/* "On" light blinks. */
+.washer .blink { animation: blink 1.4s steps(1) infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+/* Soap bubbles float up and fade. */
+.washer .bubble { opacity: 0; animation: bubble 3.6s ease-out infinite; }
+.washer .b2 { animation-delay: 1.2s; }
+.washer .b3 { animation-delay: 2.4s; }
+@keyframes bubble {
+  0%   { opacity: 0; transform: translateY(14px); }
+  20%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .washer * { animation: none !important; }
+}
+
+/* ---------- Sections ---------- */
+.section { padding: 2.5rem 0; }
+.sub { color: var(--ink-soft); margin: 0.6rem 0 1.8rem; }
+
+/* ---------- Plan cards ---------- */
+.plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; align-items: stretch; }
+.plan-card {
+  position: relative; background: var(--card);
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 1.5rem; display: flex; flex-direction: column;
+  transition: border-color .15s, box-shadow .15s;
+}
+.plan-card:hover { box-shadow: 0 6px 20px rgba(23, 58, 58, 0.07); }
+.plan-card.is-popular { border-color: var(--yellow); }
+.badge {
+  align-self: flex-start; background: var(--yellow); color: var(--ink);
+  font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; margin-bottom: 0.6rem;
+}
+.plan-icons { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
+.icon { width: 52px; height: 52px; }
+.price { font-family: var(--font-head); font-size: 1.8rem; font-weight: 800; margin: 0.4rem 0 0.6rem; }
+.price span { font-family: var(--font-body); font-size: 0.9rem; font-weight: 400; color: var(--ink-soft); }
+.plan-card ul { list-style: none; margin-bottom: 1.3rem; flex-grow: 1; }
+.plan-card li { position: relative; padding-left: 1rem; font-size: 0.95rem; color: var(--ink-soft); margin-bottom: 0.25rem; }
+.plan-card li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.btn-choose { align-self: flex-start; padding: 0.55rem 1.2rem; font-size: 0.9rem; background: transparent; border-color: var(--ink); color: var(--ink); }
+.btn-choose:hover { background: var(--ink); color: #fff; }
+.btn-choose.is-on, .btn-choose.is-on:hover { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.when { font-family: var(--font-head); font-size: 1.35rem; font-weight: 800; margin: 0.4rem 0 0.6rem; }
+
+/* ---------- Day tabs + schedule ---------- */
+.day-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.day-tab {
+  font-family: var(--font-body); font-weight: 600; font-size: 0.9rem;
+  padding: 0.45rem 1.1rem; border-radius: 999px; cursor: pointer;
+  background: var(--card); color: var(--ink); border: 1.5px solid var(--border);
+}
+.day-tab:hover { border-color: var(--ink); }
+.day-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.schedule-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 1.5rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;
+}
+.slot-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow-dark); }
+.slot-time { font-family: var(--font-head); font-size: 1.25rem; font-weight: 700; margin: 0.2rem 0; }
+.slot-desc { color: var(--ink-soft); font-size: 0.95rem; }
+.area-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.chip { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+
+/* ---------- Calculator ---------- */
+.calc-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+  display: grid; grid-template-columns: 2fr 1fr; overflow: hidden;
+}
+.calc-list { padding: 0.5rem 1.5rem; }
+.calc-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+.calc-row:last-child { border-bottom: none; }
+.calc-name { font-weight: 700; }
+.calc-name small { display: block; font-weight: 400; color: var(--ink-soft); }
+.stepper { display: flex; align-items: center; gap: 0.6rem; }
+.stepper button {
+  width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--ink);
+  background: transparent; color: var(--ink); font-size: 1.1rem; font-weight: 700; cursor: pointer; line-height: 1;
+}
+.stepper button:hover { background: var(--ink); color: #fff; }
+.stepper output { min-width: 1.5rem; text-align: center; font-weight: 700; }
+.calc-total {
+  background: #FFF6DC; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;
+  border-left: 1.5px solid var(--border);
+}
+.calc-label { font-weight: 600; color: var(--ink-soft); }
+.calc-amount { font-family: var(--font-head); font-size: 2.4rem; font-weight: 800; }
+.calc-note { font-size: 0.9rem; color: var(--ink-soft); }
+.calc-total .btn { align-self: flex-start; padding: 0.5rem 1.1rem; font-size: 0.9rem; }
+
+/* ---------- Steps ---------- */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
+.step { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+.step-num {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--yellow); font-family: var(--font-head); font-weight: 800; margin-bottom: 0.8rem;
+}
+.step p { color: var(--ink-soft); margin-top: 0.4rem; }
+
+/* ---------- Booking form ---------- */
+.book-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 1.75rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem 1.25rem;
+}
+.field { display: flex; flex-direction: column; gap: 0.35rem; }
+.field-full { grid-column: 1 / -1; }
+.field label { font-weight: 700; font-size: 0.9rem; }
+.field input, .field select, .field textarea {
+  font: inherit; color: var(--ink); background: #FBFDFC;
+  border: 1.5px solid var(--border); border-radius: 10px; padding: 0.65rem 0.8rem;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ink); }
+.field input.invalid { border-color: #D9452B; }
+.field-label { font-weight: 700; font-size: 0.9rem; }
+.field .day-tabs { margin-bottom: 0; }
+.book-card { margin-top: 1.25rem; }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.9rem; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 1.1rem; }
+.form-summary { color: var(--ink-soft); }
+.form-summary strong { color: var(--ink); }
+.form-error { color: #B83A22; font-weight: 600; width: 100%; order: -1; }
+
+/* ---------- Booking confirmation ---------- */
+.confirm-card {
+  background: var(--card); border: 1.5px solid var(--yellow); border-radius: var(--radius);
+  padding: 1.75rem; max-width: 560px; display: flex; flex-direction: column;
+}
+.confirm-card .btn { align-self: flex-start; }
+.summary { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; margin: 0.4rem 0 1.4rem; }
+.summary dt { font-weight: 700; }
+.summary dd { color: var(--ink-soft); }
+
+/* ---------- Footer ---------- */
+.site-footer { padding: 3rem 0 2rem; color: var(--ink-soft); font-size: 0.9rem; text-align: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .plan-grid, .steps, .schedule-card { grid-template-columns: 1fr; }
+  .book-card { grid-template-columns: 1fr 1fr; }
+  .calc-card { grid-template-columns: 1fr; }
+  .calc-total { border-left: none; border-top: 1.5px solid var(--border); }
+}
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding-top: 1.5rem; }
+  .hero-art { order: -1; }
+  .washer { width: 220px; }
+  .book-card { grid-template-columns: 1fr; }
+}
+
+/* ---------- Weight-based plans ---------- */
+.plan-grid.plan-grid-2 { grid-template-columns: repeat(2, 1fr); max-width: 760px; }
+@media (max-width: 900px) {
+  .plan-grid.plan-grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ---------- Auto-filled plan in booking form ---------- */
+.plan-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  background: #FFF6DC; border: 1.5px solid var(--yellow); border-radius: 10px;
+  padding: 0.65rem 0.8rem; font-weight: 700;
+}
+.plan-chip a { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.plan-chip a:hover { color: var(--ink); }

@@ -1,0 +1,566 @@
+/* ============================================================
+   Gaon Ghar — design tokens
+   Palette: indigo dye (headers), mustard field (accent/CTA),
+   clay pot (secondary accent), wheat (background), field green.
+   Type: Fraunces (display) + Work Sans (body) + IBM Plex Mono (data/price)
+   Signature: dashed "running stitch" dividers (kantha embroidery),
+   and a two-door split hero.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root {
+  --indigo: #22314A;
+  --indigo-deep: #161F30;
+  --mustard: #D9A83B;
+  --mustard-dark: #B4831E;
+  --clay: #B5573A;
+  --clay-dark: #954832;
+  --wheat: #F5F7F4;          /* page background (soft off-white with a green tint) */
+  --bg-dot: #EEE2BC;         /* pale mustard dots */
+  --bg-star: #D3E1DA;        /* pale sage sparkles */
+  --paper: #FAF6EA;
+  --ink: #241F18;
+  --ink-soft: #5B5344;
+  --field: #4F6B47;
+  --field-soft: #E4EBDD;
+  --line: #D8CBA8;
+  --radius: 10px;
+  --shadow: 0 2px 0 rgba(36, 31, 24, 0.06), 0 8px 24px rgba(36, 31, 24, 0.08);
+  --focus: 3px solid #2E6BE0;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background-color: var(--wheat);
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='105' height='105' viewBox='0 0 105 105'><circle cx='17' cy='17' r='3.5' fill='%23EEE2BC'/><path d='M70 61 Q71 69 79 70 Q71 71 70 79 Q69 71 61 70 Q69 69 70 61Z' fill='%23D3E1DA'/></svg>");
+  background-size: 105px 105px;
+  color: var(--ink);
+  font-family: 'Work Sans', system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--indigo);
+  margin: 0 0 0.4em;
+}
+
+h1 { font-size: clamp(2.1rem, 4vw, 3.2rem); font-weight: 700; }
+h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+h3 { font-size: 1.15rem; }
+
+p { margin: 0 0 1em; color: var(--ink-soft); }
+
+a { color: inherit; }
+
+.mono, .price, .badge-count {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+button, input, select, textarea { font-family: inherit; font-size: 1rem; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------------- layout shells ---------------- */
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.site-header {
+  background: var(--indigo);
+  color: #fff;
+  border-bottom: 4px solid var(--mustard);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-decoration: none;
+  color: #fff;
+}
+
+.brand .display { color: #fff; margin: 0; font-size: 1.5rem; }
+.brand .tagline-hi { color: var(--mustard); font-size: 0.95rem; font-family: 'Fraunces', serif; font-style: italic; }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.site-nav a {
+  color: #EAE2C8;
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+.site-nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.site-nav a.active { background: var(--mustard); color: var(--indigo-deep); font-weight: 600; }
+
+.site-footer {
+  border-top: 1px dashed var(--line);
+  margin-top: 64px;
+  padding: 28px 0 40px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* ---------------- stitched divider (signature) ---------------- */
+.stitch {
+  border: none;
+  border-top: 2px dashed var(--line);
+  margin: 40px 0;
+}
+
+.stitch-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 48px 0 24px;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.stitch-label::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed var(--line);
+}
+
+/* ---------------- buttons ---------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: var(--radius);
+  border: 2px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s;
+}
+.btn:active { transform: translateY(1px); }
+
+.btn-primary { background: var(--mustard); color: var(--indigo-deep); }
+.btn-primary:hover { background: var(--mustard-dark); }
+
+.btn-secondary { background: var(--indigo); color: #fff; }
+.btn-secondary:hover { background: var(--indigo-deep); }
+
+.btn-outline { background: transparent; border-color: var(--indigo); color: var(--indigo); }
+.btn-outline:hover { background: var(--indigo); color: #fff; }
+
+.btn-danger { background: transparent; border-color: var(--clay); color: var(--clay-dark); }
+.btn-danger:hover { background: var(--clay); color: #fff; }
+
+.btn-block { width: 100%; }
+.btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------------- hero: two doors ---------------- */
+.hero {
+  padding: 56px 0 24px;
+  text-align: center;
+}
+.hero p.lede {
+  max-width: 560px;
+  margin: 0 auto 40px;
+  font-size: 1.05rem;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.door {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 4px 4px;
+  padding: 40px 28px 32px;
+  text-decoration: none;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  overflow: hidden;
+}
+.door:hover { transform: translateY(-4px); box-shadow: 0 4px 0 rgba(36,31,24,0.08), 0 16px 32px rgba(36,31,24,0.14); }
+
+.door::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  background: var(--mustard);
+}
+.door.owner-door::before { background: var(--clay); }
+
+.door .knob {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--mustard);
+  position: absolute;
+  right: 24px;
+  top: 46%;
+}
+.door.owner-door .knob { background: var(--clay); }
+
+.door .door-icon { font-size: 2.4rem; margin-bottom: 10px; display: block; }
+.door h2 { margin-bottom: 6px; }
+.door p { margin-bottom: 0; font-size: 0.95rem; }
+
+@media (max-width: 640px) {
+  .doors { grid-template-columns: 1fr; }
+}
+
+/* ---------------- how-it-works strip ---------------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.step {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.step .step-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--mustard-dark);
+  letter-spacing: 0.06em;
+}
+@media (max-width: 720px) {
+  .steps { grid-template-columns: 1fr; }
+}
+
+/* ---------------- filter bar ---------------- */
+.filters {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 28px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+input[type="text"], input[type="tel"], input[type="number"], select, textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+textarea { resize: vertical; min-height: 90px; }
+input:focus, select:focus, textarea:focus { border-color: var(--indigo); }
+
+/* ---------------- listing grid & cards ---------------- */
+.listing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px;
+}
+
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.card-photo {
+  aspect-ratio: 4 / 3;
+  background: var(--field-soft) center/cover no-repeat;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+}
+
+.card-type-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--indigo);
+  color: #fff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.card-type-tag.sale { background: var(--clay); }
+
+.card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+.card-body h3 { margin-bottom: 2px; }
+
+.card-loc { font-size: 0.88rem; color: var(--ink-soft); }
+.card-loc::before { content: '📍 '; }
+
+.price-tag {
+  align-self: flex-start;
+  margin-top: 4px;
+  background: var(--mustard);
+  color: var(--indigo-deep);
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+.price-tag .unit { font-size: 0.72rem; font-weight: 500; opacity: 0.8; }
+
+.card-actions {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+.card-actions .btn { flex: 1; padding: 9px 12px; font-size: 0.9rem; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.empty-state .display { color: var(--indigo); }
+
+/* ---------------- owner listing card (dashboard) ---------------- */
+.owner-card {
+  display: flex;
+  gap: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  align-items: center;
+}
+.owner-card img.thumb {
+  width: 88px; height: 88px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--field-soft);
+  flex-shrink: 0;
+}
+.owner-card .info { flex: 1; min-width: 0; }
+.owner-card .info h3 { margin-bottom: 2px; }
+.owner-card .actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ---------------- forms ---------------- */
+.form-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px;
+  max-width: 720px;
+}
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 0.9rem;
+}
+.checkbox-item input { width: 16px; height: 16px; }
+
+.photo-uploader {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  background: #fff;
+}
+.photo-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.photo-previews .thumb-wrap {
+  position: relative;
+  width: 84px; height: 84px;
+}
+.photo-previews img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photo-previews .remove-thumb {
+  position: absolute;
+  top: -6px; right: -6px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--clay);
+  color: #fff;
+  border: 2px solid var(--paper);
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.form-msg {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  margin-top: 14px;
+}
+.form-msg.error { background: #FBE7E1; color: var(--clay-dark); border: 1px solid var(--clay); }
+.form-msg.success { background: var(--field-soft); color: var(--field); border: 1px solid var(--field); }
+
+/* ---------------- room detail ---------------- */
+.room-gallery {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.room-gallery .main-photo {
+  aspect-ratio: 16/11;
+  background: var(--field-soft) center/cover no-repeat;
+  border-radius: var(--radius);
+}
+.room-gallery .thumb-col {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+}
+.room-gallery .thumb-col div {
+  background: var(--field-soft) center/cover no-repeat;
+  border-radius: var(--radius);
+}
+@media (max-width: 640px) {
+  .room-gallery { grid-template-columns: 1fr; }
+  .room-gallery .thumb-col { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+}
+
+.room-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.chip {
+  background: var(--field-soft);
+  color: var(--field);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}
+
+.contact-box {
+  background: var(--indigo);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-top: 20px;
+}
+.contact-box h3 { color: #fff; }
+.contact-box .btn-primary { margin-top: 10px; }
+
+/* ---------------- badge / nav count ---------------- */
+.badge-count {
+  background: var(--mustard);
+  color: var(--indigo-deep);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  margin-left: 4px;
+}
+
+.section-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mustard-dark);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.skeleton {
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  padding: 20px 0;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
