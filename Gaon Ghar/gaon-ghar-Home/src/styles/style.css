@@ -286,7 +286,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
-input[type="text"], input[type="tel"], input[type="number"], select, textarea {
+input[type="text"], input[type="tel"], input[type="number"], input[type="password"], select, textarea {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
