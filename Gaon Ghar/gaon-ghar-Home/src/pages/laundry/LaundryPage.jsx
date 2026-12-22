@@ -75,7 +75,7 @@ export default function LaundryPage() {
         />
       </main>
       <footer className="site-footer container">
-        <p>© Gaon Ghar (गाँव घर) — No login. No commission.</p>
+        <p>© Gaon Ghar (गाँव घर) — No commission.</p>
       </footer>
     </>
   );

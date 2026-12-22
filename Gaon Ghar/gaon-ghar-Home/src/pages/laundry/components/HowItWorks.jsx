@@ -1,5 +1,5 @@
 const STEPS = [
-  { title: "Book now or schedule", text: "Pick a plan, then get a pickup today or choose a day. No sign-up." },
+  { title: "Book now or schedule", text: "Pick a plan, then get a pickup today or choose a day." },
   { title: "We pick up", text: "Hand over your bag at the door during your pickup slot." },
   { title: "Fresh clothes back", text: "Washed, ironed and folded — dropped back within 48 hours." },
 ];

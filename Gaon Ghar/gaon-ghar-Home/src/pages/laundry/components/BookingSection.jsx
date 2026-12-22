@@ -149,7 +149,7 @@ export default function BookingSection({ mode, onModeChange, plan, qty, total })
       <p className="sub">
         Need it picked up today? Book now. Want a fixed day? Schedule it.
         <br />
-        No login needed. Free pickup and drop.
+        Free pickup and drop.
       </p>
 
       <div className="plan-grid plan-grid-2">
