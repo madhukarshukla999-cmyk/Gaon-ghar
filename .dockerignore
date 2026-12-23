@@ -1,0 +1,7 @@
+# Files Docker leaves out when building the image (see Dockerfile).
+.git
+**/node_modules
+**/dist
+**/.env
+# Local database and test listings. The live site keeps its own database on a Railway volume.
+Gaon Ghar/gaon-ghar-Home/data

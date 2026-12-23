@@ -53,10 +53,43 @@ npm install
 npm start          # builds into dist/ then serves it + the API on http://localhost:3000
 ```
 
+## Put the site online (Railway)
+Railway builds the site from the `Dockerfile` at the root of the repo and rebuilds it every time
+`main` changes on GitHub. One-time setup:
+
+1. Go to https://railway.com and log in with GitHub.
+2. **New Project** → **Deploy from GitHub repo** → pick `Gaon-ghar`. If the repo isn't listed,
+   choose **Configure GitHub App** and give Railway access to it.
+3. The first deploy crashes, and its log says *"No volume is attached"*. That's on purpose:
+   without a volume, every deploy would wipe all accounts and orders.
+4. Add the volume: on the project canvas, right-click an empty spot (or press Ctrl+K and type
+   "volume"), create a volume, connect it to the Gaon-ghar service, and set the mount path to
+   `/data`. Railway redeploys. If a **Deploy** button appears at the top, click it.
+5. Click the service → **Settings** → **Networking** → **Generate Domain**. If it asks for a port,
+   keep the one it suggests. Your site is now at the `….up.railway.app` address it shows.
+
+After that, merging a pull request on GitHub updates the live site a few minutes later.
+The live site has its own database on the volume (`/data/gaon-ghar.db`). It starts empty: the
+test data in your local `data/` folder isn't uploaded.
+
+On Railway's Free plan the site sleeps after a few minutes without visitors, and the first
+visitor after that waits a moment while it wakes up. The free volume holds 0.5 GB.
+
+If Railway says your account is on a *Limited Trial* or that deployments are blocked, it couldn't
+verify your GitHub account yet. Try https://railway.com/verify; otherwise Railway asks for a card.
+
+### Settings (environment variables)
+- `PORT`: set by Railway. Locally the server uses 3000.
+- `DB_FILE`: full path of the database file. By default `data/gaon-ghar.db`, or the Railway volume.
+- `TRUST_PROXY_HEADERS`: `1` to trust `X-Real-IP` / `X-Forwarded-Host` from a proxy in front of
+  the server. On automatically on Railway, whose proxy sets these headers itself; off elsewhere,
+  because visitors could fake them.
+
 ## Structure
 - `server.cjs` — Node HTTP server: JSON API (`/api/auth`, `/api/listings`, `/api/orders`, `/api/provider`) + serves `dist/` with SPA fallback
 - `auth.cjs` — accounts, password hashing, login sessions, rate limits
 - `db.cjs` — SQLite tables and queries, one-time import of the old JSON files
+- `../../Dockerfile`, `../../.dockerignore` (repo root) — how Railway builds and runs the site
 - `data/gaon-ghar.db` — the database (created on first start); `data/listings.json` — sample listings imported on first start
 - `src/api.js`, `src/utils.js` — ported from `main.js`
 - `src/AuthContext.jsx` — logged-in user + "My Listings" badge count; `src/session.js` — login API used by all pages
