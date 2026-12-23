@@ -11,7 +11,24 @@ const auth = require('./auth.cjs');
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(ROOT, 'dist'); // built React app (npm run build)
-const store = require('./db.cjs'); // SQLite: data/gaon-ghar.db
+const store = require('./db.cjs'); // SQLite: data/gaon-ghar.db (on Railway: on the attached volume)
+
+// On Railway, every request passes through Railway's edge proxy. The edge sets X-Real-IP to the
+// visitor's address and X-Forwarded-Host to the public host name, replacing any copies the visitor
+// sent, so those headers can be trusted there. Anywhere else they could be faked, so they're ignored.
+// Override with TRUST_PROXY_HEADERS=1 or 0.
+const ON_RAILWAY = Boolean(process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_ENVIRONMENT_NAME);
+const TRUST_PROXY_HEADERS = process.env.TRUST_PROXY_HEADERS ? process.env.TRUST_PROXY_HEADERS === '1' : ON_RAILWAY;
+
+// The visitor's IP address, used by the spam and wrong-password limits. Behind a proxy the
+// connection comes from the proxy, so without this every visitor would share one address.
+function clientIp(req) {
+  if (TRUST_PROXY_HEADERS) {
+    const ip = String(req.headers['x-real-ip'] || '').trim();
+    if (ip) return ip;
+  }
+  return req.socket.remoteAddress;
+}
 
 // ---------- helpers ----------
 const MIME = {
@@ -64,7 +81,14 @@ function readBody(req, MAX = 25 * 1024 * 1024) {
 }
 
 function serveStatic(req, res, pathname) {
-  let filePath = path.join(PUBLIC_DIR, decodeURIComponent(pathname));
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch (e) {
+    res.writeHead(400);
+    return res.end('Bad request');
+  }
+  let filePath = path.join(PUBLIC_DIR, decoded);
   if (pathname === '/') filePath = path.join(PUBLIC_DIR, 'index.html');
 
   // prevent path traversal
@@ -178,11 +202,15 @@ function requireRole(req, role, service) {
 function crossSite(req) {
   const origin = req.headers.origin;
   if (!origin) return false;
+  let originHost;
   try {
-    return new URL(origin).host !== req.headers.host;
+    originHost = new URL(origin).host;
   } catch (e) {
     return true;
   }
+  const ourHosts = [req.headers.host];
+  if (TRUST_PROXY_HEADERS) ourHosts.push(...String(req.headers['x-forwarded-host'] || '').split(',').map((h) => h.trim()));
+  return !ourHosts.includes(originHost);
 }
 
 const loginLimiter = auth.makeLimiter(10, 15 * 60 * 1000); // 10 wrong passwords per 15 min per IP
@@ -190,10 +218,20 @@ const signupLimiter = auth.makeLimiter(10, 60 * 60 * 1000); // 10 signups per ho
 const orderLimiter = auth.makeLimiter(20, 10 * 60 * 1000); // 20 bookings per 10 min per IP
 
 // ---------- request handler ----------
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
+// Any unexpected error answers that one request with a 500 instead of stopping the whole server.
+const server = http.createServer((req, res) => {
+  handleRequest(req, res).catch((e) => {
+    console.error(`${req.method} ${req.url} failed:`, e);
+    if (!res.headersSent) sendJSON(res, 500, { error: 'Something went wrong. Please try again.' });
+    else res.destroy();
+  });
+});
+
+async function handleRequest(req, res) {
+  // Only the path and query are used. A fixed base keeps a malformed Host header from breaking this.
+  const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname;
-  const ip = req.socket.remoteAddress;
+  const ip = clientIp(req);
   const deny = (d) => sendJSON(res, d.status, { error: d.error });
 
   if (pathname.startsWith('/api/') && req.method !== 'GET' && crossSite(req)) {
@@ -427,7 +465,7 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(405);
   res.end('Method not allowed');
-});
+}
 
 // Listings made before accounts existed belong to a random per-browser id. When a provider
 // who offers rooms logs in from that browser, move those listings into their account.
@@ -439,5 +477,22 @@ function claimDeviceListings(user, deviceId) {
 }
 
 server.listen(PORT, () => {
-  console.log(`Gaon Ghar running at http://localhost:${PORT} (database: ${path.relative(ROOT, store.DB_FILE)})`);
+  const dbPath = path.relative(ROOT, store.DB_FILE);
+  console.log(`Gaon Ghar running at http://localhost:${PORT} (database: ${dbPath.startsWith('..') ? store.DB_FILE : dbPath})`);
 });
+
+// Railway (and Ctrl+C locally) stop the server with a signal. Finish open requests and close the
+// database cleanly instead of being killed mid-write.
+let stopping = false;
+function shutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  console.log(`${signal} received, shutting down`);
+  server.close(() => {
+    store.db.close();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

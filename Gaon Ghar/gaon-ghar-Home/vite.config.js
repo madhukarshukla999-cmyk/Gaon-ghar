@@ -12,7 +12,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:3000' },
+    // changeOrigin: false keeps the browser's Host header (localhost:5173), which the server
+    // compares with the Origin header to block cross-site requests.
+    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
   },
   build: {
     rollupOptions: {

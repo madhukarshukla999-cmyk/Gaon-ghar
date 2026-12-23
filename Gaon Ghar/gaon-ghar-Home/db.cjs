@@ -14,7 +14,19 @@ try {
 }
 
 const DATA_DIR = path.join(__dirname, 'data');
-const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'gaon-ghar.db');
+
+// On Railway, files outside a volume are wiped on every deploy, so the database must go on the
+// attached volume (Railway sets RAILWAY_VOLUME_MOUNT_PATH). Without one, refuse to start rather
+// than lose every account and order on the next deploy.
+const ON_RAILWAY = Boolean(process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_ENVIRONMENT_NAME);
+const VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+if (ON_RAILWAY && !VOLUME_DIR && !process.env.DB_FILE) {
+  console.error('\nNo volume is attached to this Railway service, so the database would be wiped on every deploy.'
+    + '\nAdd a volume with mount path /data to this service (see README, "Put the site online"). Railway then redeploys.\n');
+  process.exit(1);
+}
+
+const DB_FILE = process.env.DB_FILE || path.join(VOLUME_DIR || DATA_DIR, 'gaon-ghar.db');
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 
 const db = new DatabaseSync(DB_FILE);
