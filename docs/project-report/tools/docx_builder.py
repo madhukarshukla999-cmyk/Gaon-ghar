@@ -240,7 +240,7 @@ class Doc:
             ppr = f'<w:spacing w:before="{before}" w:after="{after}" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>'
             self.body.append(_p(text, None, ppr, dict(font=font, bold=bold, color=color, size=size)))
 
-        line("Project Progress Report", 32, before=600)
+        line("Project Report", 32, before=600)
         line("on", 24)
         line(title, 36, GREEN, after=240)
         line("Submitted in the partial fulfillment of the requirement for the degree of", 22)
@@ -419,7 +419,7 @@ DOC_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:title>Gaon Ghar Project Progress Report</dc:title><dc:creator>Gaon Ghar Team</dc:creator>
+<dc:title>Gaon Ghar Project Report</dc:title><dc:creator>Gaon Ghar Team</dc:creator>
 </cp:coreProperties>"""
 
 SETTINGS = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

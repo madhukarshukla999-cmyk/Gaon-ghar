@@ -130,7 +130,7 @@ class HtmlDoc:
         dept = "".join(f'<div class="dept">{html.escape(d)}</div>' for d in department_lines)
         self.blocks.append(
             f"""<div class="blk cover">
-  <div class="c-report">Project Progress Report</div>
+  <div class="c-report">Project Report</div>
   <div class="c-on">on</div>
   <div class="c-title">{html.escape(title)}</div>
   <div class="c-sub">Submitted in the partial fulfillment of the requirement for the degree of</div>

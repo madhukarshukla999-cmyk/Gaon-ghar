@@ -1,4 +1,4 @@
-"""Chapters 5 to 11 of the Gaon Ghar progress report."""
+"""Chapters 5 to 11 of the Gaon Ghar project report."""
 
 from content import DIAG, SHOT, LIVE, REPO
 

@@ -1,4 +1,4 @@
-"""Text of the Gaon Ghar project progress report, written into the department template.
+"""Text of the Gaon Ghar project report, written into the department template.
 
 Yellow [[...]] marks information only the team can supply.
 """
@@ -62,7 +62,7 @@ def chapter_1_title(d):
     )
     d.h2("1.1 Purpose of this Report")
     d.p(
-        "This report records the progress of the mini project from the first idea to the deployed website. It "
+        "This report covers the mini project from the first idea to the deployed website. It "
         "describes what the system does, how it was designed and built, how it was tested, which defects were found "
         "and fixed, and what remains to be done. The sections follow the department template so that each part can be "
         "checked against the synopsis."
@@ -89,7 +89,7 @@ def chapter_1_title(d):
         widths=[1, 2.6],
         caption="Project status at the time of this report",
     )
-    d.h2("1.3 Progress Against Objectives")
+    d.h2("1.3 Objectives Achieved")
     d.p("The synopsis set out the objectives below. The table shows how far each one has been met.")
     d.table(
         ["Objective", "Result", "Status"],
@@ -106,7 +106,7 @@ def chapter_1_title(d):
             ["Online payment", "Not started; payment is made directly to the provider", "Future scope"],
         ],
         widths=[1.6, 2, 0.7],
-        caption="Progress against the objectives in the synopsis",
+        caption="Objectives from the synopsis and how they were met",
     )
 
 
