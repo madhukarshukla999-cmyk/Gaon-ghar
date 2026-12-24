@@ -278,14 +278,19 @@ class Doc:
     def toc(self):
         self.body.append(_p("Table of Contents", None, '<w:spacing w:after="360"/><w:jc w:val="center"/>',
                             dict(font=HEAD_FONT, bold=True, size=40)))
-        self.body.append(
-            '<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>'
-            '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
-            '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r>'
-            '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
-            '<w:r><w:t>Right-click here and choose "Update Field" to build the table of contents.</w:t></w:r>'
-            '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'
-        )
+        import json, os
+        path = os.path.join(os.path.dirname(__file__), "toc.json")
+        entries = json.load(open(path)) if os.path.exists(path) else [[1, "Update this field", ""]]
+        paras = []
+        for i, (lvl, text, num) in enumerate(entries):
+            begin = ('<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+                     '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r>'
+                     '<w:r><w:fldChar w:fldCharType="separate"/></w:r>') if i == 0 else ""
+            end = '<w:r><w:fldChar w:fldCharType="end"/></w:r>' if i == len(entries) - 1 else ""
+            paras.append(f'<w:p><w:pPr><w:pStyle w:val="TOC{lvl}"/></w:pPr>{begin}'
+                         f'<w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r><w:r><w:tab/></w:r>'
+                         f'<w:r><w:t>{num}</w:t></w:r>{end}</w:p>')
+        self.body.append("".join(paras))
         self.body.append(PAGE_BREAK)
 
     # ---------- package ----------
@@ -423,7 +428,7 @@ CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </cp:coreProperties>"""
 
 SETTINGS = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:settings {W_NS}><w:defaultTabStop w:val="720"/><w:updateFields w:val="true"/>
+<w:settings {W_NS}><w:defaultTabStop w:val="720"/>
 <w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>
 </w:settings>"""
 
