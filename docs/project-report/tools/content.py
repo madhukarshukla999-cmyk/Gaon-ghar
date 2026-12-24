@@ -18,7 +18,7 @@ SHOT = ASSETS + "/shots/"
 def build(d):
     d.cover(
         TITLE,
-        "Dr. Arpit Jain",
+        "Dr. C.L.P. Gupta Sir",
         [
             "Saurabh Shukla (2312140100057)",
             "Madhukar Shukla (2312140100030)",

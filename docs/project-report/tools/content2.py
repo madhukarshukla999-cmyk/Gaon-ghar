@@ -513,18 +513,6 @@ def chapter_9_team(d):
         widths=[1.3, 1, 1.2, 1.3, 0.9, 1],
         caption="Team details",
     )
-    d.h2("9.1 Contribution of Members")
-    d.table(
-        ["Member", "Work done"],
-        [
-            ["Saurabh Shukla", "[[ ]]"],
-            ["Madhukar Shukla", "[[ ]]"],
-            ["Abhijeet Singh", "[[ ]]"],
-            ["Dhananjay Chaudhary", "[[ ]]"],
-        ],
-        widths=[1, 3],
-        caption="Individual contributions",
-    )
 
 
 # ---------------------------------------------------------------- 10
